@@ -33,6 +33,9 @@ B, CAP, WARMUP, MEASURED = 32, 512, 8, 32
 COUNTS = (1, 8, 16, 32, 64, 128, 256)
 OFFERS = (4, 8, 16, B, 2*B)
 TAIL, CLOSING = 1, 2
+# A closing wave outside the closing TimeDB's measured n band is priced with the
+# ordinary phase estimate instead of falling through to the safe minimum rows.
+CLOSING_MAIN_FALLBACK = os.environ.get("MIXEDQ_CLOSING_FALLBACK", "1") == "1"
 ATLAS_SHA = "a69be8496244f7fbfe4eb0f2c18cc6380fa67580291051a1471cca1a151fe766"
 FIXED_ORDER = ("fixed", "dynamic", "dynamic", "fixed")
 PREVIEW_ORDER = ("full_preview", "rows_preview", "rows_preview", "full_preview")
@@ -230,6 +233,8 @@ class BudgetPolicy:
         self.rows_only = rows_only
         self.bound_rows = bound_rows
         self.row_target = row_target
+        self.time_headroom = float(os.environ.get("SCHEDULER_PRICE_TIME_HEADROOM", "1.10") or 0)
+        self.row_targets = {}
         self.stage_mode = stage_mode
         self.numeric_solver = numeric_solver
         self.audit_same_state = False
@@ -264,6 +269,34 @@ class BudgetPolicy:
             self.numeric_quote_options = (_numeric_joint_quote,) if numeric_joint_menu else ()
         self.numeric_scratch = None
 
+    def row_target_for(self, n):
+        """Row target raised to the measured Q support inside a time headroom.
+
+        ``n * 2320 / 256`` assumes the bs256 rows-per-request budget holds at
+        every batch. Below bs256 the wave is far from compute bound, so the same
+        latency budget buys several times the rows (n=16: 145 rows = 27 ms vs the
+        bs256 target's 242 ms). The price solver should be allowed to spend that
+        slack instead of being capped at the linear cut, which otherwise leaves
+        the small-batch GPU idle (bs16 util ~53%).
+        """
+        if self.row_target is None or self.time_headroom <= 0 or n is None:
+            return self.row_target
+        if n not in self.row_targets:
+            target = self.row_target
+            base = self.db.lookup(n, target, config_hash=self.db.config_hash,
+                                  context="prompt32", phase="head", online=False)
+            if base["status"] != "unsupported" and base.get("iter"):
+                cap = self.time_headroom * base["iter"]["p50_ms"]
+                for total in self.db.support(n, context="prompt32", phase="head"):
+                    if total <= target:
+                        continue
+                    cell = self.db.lookup(n, total, config_hash=self.db.config_hash,
+                                          context="prompt32", phase="head", online=False)
+                    if cell["status"] != "unsupported" and cell["iter"]["p50_ms"] <= cap:
+                        target = total
+            self.row_targets[n] = target
+        return self.row_targets[n]
+
     def lookup(self, rows, flags):
         key = self.n, rows, flags
         if key not in self.costs:
@@ -271,6 +304,18 @@ class BudgetPolicy:
             use_closing = band == "closing" and self.closing_db is not None
             db, context = (self.closing_db, "live_fifo") if use_closing else (self.db, "prompt32")
             cell = db.lookup(self.n, rows, config_hash=db.config_hash, context=context, phase=band, online=False)
+            if (use_closing and cell["status"] == "unsupported" and CLOSING_MAIN_FALLBACK
+                    and cell.get("reason") in ("missing_bracket_or_known_failure", "outside_measured_n",
+                                               "context_or_phase_uncovered")):
+                # The closing context was profiled on the high-concurrency closing
+                # band (n = 128/256) only. Below it the closing slice has no bracket,
+                # and an unsupported price collapses the whole wave to the safe
+                # minimum, which regresses small batches (BS32: 80% of waves).
+                # Price the same wave with the ordinary phase estimate instead.
+                band = phase(flags & ~CLOSING)
+                cell = self.db.lookup(self.n, rows, config_hash=self.db.config_hash, context="prompt32",
+                                      phase=band, online=False)
+                context = "prompt32"
             status, anchors = cell["status"], cell["matched_cells"]
             if status == "interpolated":
                 status = "interp_S" if all(n == self.n for n, _ in anchors) else "interp_nS"
@@ -437,7 +482,8 @@ class BudgetPolicy:
         start = perf_counter_ns()
         physical_limit = self.db.config["runtime_row_limit"]
         minimum = batch.row_floor() if self.row_target is not None else None
-        row_limit = decoder_row_limit(physical_limit, self.row_target, minimum, strict=self.stage_mode is not None)
+        row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
+                                      strict=self.stage_mode is not None)
         stage = None
         if self.stage_mode is not None:
             metadata = states if columns is None else zip(*columns)
@@ -522,7 +568,8 @@ class BudgetPolicy:
                             numeric_eos_hits=native_eos_hits,
                             prefix_rows=None, gain_policy="m2t", predicted_iter=best.time_receipt,
                             fallback_reason=None, row_target=self.row_target, legal_row_floor=minimum,
-                            soft_row_overrun=(max(0, best.rows-self.row_target) if minimum is not None else 0),
+                            soft_row_overrun=(max(0, best.rows-self.row_target_for(self.n))
+                                              if minimum is not None else 0),
                             **({"native_price_profile": self.native_price.profile_receipt}
                                if self.native_price.profile_receipt is not None else {}),
                             **({"packed_paid_head_hits": packed_head_hits} if self.packed_paid_head else {}),
@@ -699,7 +746,8 @@ class BudgetPolicy:
         minimum = None
         if self.row_target is not None:
             minimum = sum(min(action.rows for action in menu) for menu in menus)
-            row_limit = decoder_row_limit(physical_limit, self.row_target, minimum, strict=self.stage_mode is not None)
+            row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
+                                          strict=self.stage_mode is not None)
         price_fallback = False
         if self.price_search:
             if self.native_price is None:
@@ -783,7 +831,7 @@ class BudgetPolicy:
                             predicted_iter=best.time_receipt if best else None,
                             fallback_reason=fallback_reason, row_target=self.row_target,
                             legal_row_floor=minimum,
-                            soft_row_overrun=(max(0, sum(a.rows for a in actions)-self.row_target)
+                            soft_row_overrun=(max(0, sum(a.rows for a in actions)-self.row_target_for(self.n))
                                               if self.row_target is not None else 0))
 
 
@@ -1354,7 +1402,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             choose_start = perf_counter_ns()
             quote_wave = driver.decoder_wave
             if audit_price and i < WARMUP:
-                chosen, selection = chooser.choose(ready, audit_price=True, audit_row_target=policy.row_target)
+                chosen, selection = chooser.choose(ready, audit_price=True,
+                                                   audit_row_target=policy.row_target_for(len(ready)))
             elif compare_menu_reuse and i < WARMUP and (chooser is policy or policy.numeric_solver):
                 chosen, selection = chooser.choose(ready, audit_menu_reuse=True)
             else:
@@ -1362,7 +1411,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             if getattr(policy, "stage_mode", None) is not None or getattr(policy, "numeric_solver", None):
                 billed = sum(row["quoted_rows"] for row in chosen)
                 floor = selection["legal_row_floor"]
-                limit = policy.row_target if policy.stage_mode is not None else max(policy.row_target, floor)
+                cap = policy.row_target_for(len(ready))
+                limit = cap if policy.stage_mode is not None else max(cap, floor)
                 if billed > limit:
                     raise RuntimeError("phase policy exceeded the decoder Q envelope")
             selection["planner_ms"] = elapsed(choose_start)
@@ -1384,7 +1434,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
 
             replay_results = None
             if i-WARMUP in replay_rounds:
-                target = policy.row_target
+                target = policy.row_target_for(len(ready))
                 dp = selection.pop("_dp_vector")
                 price = [(row["offer"], row["quoted_rows"]) for row in chosen]
                 arms = (("price", price), ("dp", dp))
@@ -1593,9 +1643,9 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     raise RuntimeError("physical forwards differ from the decoder and standalone prompt ledger")
             if not finite and steady_windows > 1 and WARMUP <= i < steady_end:
                 if getattr(policy, "stage_mode", None) is not None or getattr(policy, "numeric_solver", None):
-                    steady_counts["cap_excess_waves"] += int(billed > policy.row_target)
+                    steady_counts["cap_excess_waves"] += int(billed > policy.row_target_for(len(ready)))
                     steady_counts["max_decoder_Q"] = max(steady_counts["max_decoder_Q"], billed)
-                    steady_counts["cap_excess_Q"] += max(0, billed-policy.row_target)
+                    steady_counts["cap_excess_Q"] += max(0, billed-policy.row_target_for(len(ready)))
                 if getattr(policy, "numeric_solver", None):
                     steady_counts["solver_ms"] += selection["solver_ms"]
                     steady_counts["planner_ms"] += selection["planner_ms"]

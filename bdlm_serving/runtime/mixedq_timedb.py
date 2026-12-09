@@ -174,3 +174,7 @@ class TimeDB:
                                     min_repeats=min(r[clock]["count"] for r, _ in anchors),
                                     measured_compositions=min(r["composition_count"] for r, _ in anchors))
                        for clock in TIMES})
+
+    def support(self, n, *, context, phase):
+        """Measured total-Q points for one (context, phase, n), ascending."""
+        return tuple(self._axes.get((context, phase), ((), {}))[1].get(n, ()))
