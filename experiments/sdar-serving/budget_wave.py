@@ -1,4 +1,6 @@
 """Translate frozen SDAR controller states to the archived Mixed-Q allocator."""
+import atexit
+import json
 from dataclasses import dataclass, field
 from functools import partial
 from importlib import import_module
@@ -11,6 +13,19 @@ from tools.mixedq_timedb_spread import DRAIN, TAIL
 B = 32
 QUOTE_CHECK = environ.get("SDAR_QUOTE_CHECK") == "1"
 QUOTE_LAZY = environ.get("SDAR_LAZY_QUOTE") == "1"
+
+_MENU_TRACE = environ.get("SDAR_WAVE_TIMING")
+_MENU_PROBE: dict[str, float] = {}
+
+
+def _dump_menu_probe():
+    if not _MENU_TRACE or not _MENU_PROBE:
+        return
+    with open(f"{_MENU_TRACE}.menu.json", "w", encoding="utf-8") as handle:
+        json.dump(_MENU_PROBE, handle)
+
+
+atexit.register(_dump_menu_probe)
 
 
 @dataclass(frozen=True)
@@ -35,6 +50,10 @@ class Quote:
 
 
 def menu_for(state, gains):
+    probe = _MENU_TRACE is not None
+    if probe:
+        from time import perf_counter_ns
+        m0 = perf_counter_ns()
     ctrl = state.controller
     if ctrl is None or ctrl.done or not ctrl.frozen_mixedq:
         raise ValueError("expected a live, prefilled frozen SDAR controller")
@@ -43,6 +62,8 @@ def menu_for(state, gains):
     cold = head - ctrl.backend.bank.initialized
     debt = ctrl.dirty & head
     mud = len(masks), len(cold), len(debt)
+    if probe:
+        m1 = perf_counter_ns()
     quotes = {}
     stats = {}
     default_q = B if B in ctrl.menu() else 2 * B
@@ -66,6 +87,8 @@ def menu_for(state, gains):
         quotes[q] = Quote(partial(ctrl._call_plan, q), n_rows,
                           (TAIL if last_row >= ctrl.head+B else 0) | (DRAIN if closes else 0))
         stats[q] = (n_rows, last_row, required_ok, has_sample)
+    if probe:
+        m2 = perf_counter_ns()
     if QUOTE_CHECK:
         for q, quote in quotes.items():
             rows, sampled = ctrl._call_plan(q)
@@ -90,6 +113,12 @@ def menu_for(state, gains):
             actions.append(Action(q, item.n_rows, gain, item.flags))
     if not actions:
         raise ValueError("SDAR gain table has no prediction for this menu")
+    if probe:
+        m3 = perf_counter_ns()
+        _MENU_PROBE["sets_ms"] = _MENU_PROBE.get("sets_ms", 0.0) + (m1 - m0) / 1e6
+        _MENU_PROBE["stats_ms"] = _MENU_PROBE.get("stats_ms", 0.0) + (m2 - m1) / 1e6
+        _MENU_PROBE["actions_ms"] = _MENU_PROBE.get("actions_ms", 0.0) + (m3 - m2) / 1e6
+        _MENU_PROBE["calls"] = _MENU_PROBE.get("calls", 0) + 1
     return actions, Action(default_q, default.n_rows, 0., default.flags), quotes
 
 
