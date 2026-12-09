@@ -274,6 +274,55 @@ def _cuda_probe_dump():
 
 atexit.register(_cuda_probe_dump)
 
+# --- diagnostic-only wave timing probe (no effect unless SDAR_WAVE_TIMING is set) ---
+_WAVE_TIMING_PATH = environ.get("SDAR_WAVE_TIMING")
+_WAVE_TIMING_ROWS = []
+
+
+class _WaveRecorder:
+    thread_phases = False
+
+    def __init__(self):
+        self.events = []
+        self.header = None
+
+    def begin(self, header):
+        self.header = header
+        self.events = []
+
+    def mark(self, name):
+        from time import perf_counter_ns
+        self.events.append((name, perf_counter_ns()))
+
+    def call(self, forward, batch):
+        self.mark("x_model_submit")
+        value = forward(batch)
+        self.mark("x_model_return")
+        return value
+
+
+_WAVE_RECORDER = _WaveRecorder() if _WAVE_TIMING_PATH else None
+
+_ADVANCE_ROWS = []
+
+
+def note_advance(**fields):
+    """Record one between-wave bookkeeping sample (diagnostic only)."""
+    if _WAVE_TIMING_PATH:
+        _ADVANCE_ROWS.append(fields)
+
+
+def _wave_timing_dump():
+    if not _WAVE_TIMING_PATH or not _WAVE_TIMING_ROWS:
+        return
+    import json
+    with open(_WAVE_TIMING_PATH, "w", encoding="utf-8") as handle:
+        json.dump({"rows": _WAVE_TIMING_ROWS, "advance": _ADVANCE_ROWS}, handle)
+
+
+atexit.register(_wave_timing_dump)
+
+
 
 
 _PROFILE = {"start": None, "count": 0, "seen": 0, "rows": {}}
@@ -296,6 +345,10 @@ FORWARD_EVENTS = None
 
 
 def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
+    if _WAVE_RECORDER is not None:
+        driver.decoder_timing = _WAVE_RECORDER
+        _WAVE_RECORDER.begin((driver.physical_forwards, len(offers)))
+        _WAVE_RECORDER.mark("x_wave_entry")
     selected = []
     for index, (live, offer) in enumerate(zip(driver.live if lives is None else lives, offers, strict=True)):
         call = live.state.select(offer, None if quotes is None else quotes[index])
@@ -303,6 +356,8 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     jobs = [(live, call.rows, end, end-len(call.rows)) for live, call, end in selected]
     if reserve:
         driver.reserve_wave(jobs)
+    if _WAVE_RECORDER is not None:
+        _WAVE_RECORDER.mark("x_select_reserve")
     before = driver.physical_forwards
     window = environ.get("SDAR_TORCH_PROFILE")
     profiling = False
@@ -345,6 +400,8 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
         FORWARD_EVENTS.append(event_pair)
     else:
         logits, plan = driver.forward(jobs, selected=selected)
+    if _WAVE_RECORDER is not None:
+        _WAVE_RECORDER.mark("x_forward_return")
     indptr = tuple(plan.request_qo_indptr)
     if (driver.physical_forwards != before + 1 or len(indptr) != len(selected) + 1
             or indptr[0] != 0 or indptr[-1] != logits.shape[0]
@@ -354,6 +411,8 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
         scores, packs = _sample_batch(selected, logits, indptr)
     else:
         scores, packs = [None] * len(selected), [None] * len(selected)
+    if _WAVE_RECORDER is not None:
+        _WAVE_RECORDER.mark("x_sample")
     events = []
     for i, (live, call, _) in enumerate(selected):
         if indptr[i+1] - indptr[i] != len(call.rows):
@@ -363,4 +422,8 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
             debt = {p for p in live.state.ctrl.initialized if live.kv_ids[p] != live.state.ids[p]}
             if debt != live.state.dirty:
                 raise RuntimeError("SDAR KV slot versions disagree with post-sampling state")
+    if _WAVE_RECORDER is not None:
+        _WAVE_RECORDER.mark("x_settle_end")
+        _WAVE_TIMING_ROWS.append({"header": _WAVE_RECORDER.header,
+                                  "events": _WAVE_RECORDER.events})
     return selected, events, plan

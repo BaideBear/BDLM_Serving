@@ -1,6 +1,7 @@
 """SDAR Mixed-Q FIFO admission. Allocate the request state only at admission."""
 from dataclasses import dataclass
 from importlib import import_module
+from time import perf_counter_ns
 
 from bdlm_serving.runtime.mixedq_request import RequestSpec
 
@@ -56,9 +57,18 @@ class MixedQBackend:
     def advance(self, active):
         if not active or tuple(map(id, active)) != tuple(map(id, self.driver.live)):
             raise RuntimeError("FIFO and SGLang rosters differ")
+        probe = import_module("experiments.sdar-serving.srt_wave")
+        marked = probe._WAVE_TIMING_PATH is not None
+        clock = perf_counter_ns
+        if marked:
+            t0 = clock()
         self.driver.prefill()
+        if marked:
+            t1 = clock()
         decision, _, events, _ = self.budget.advance(
             self.driver, self.policy, self.gains, reserve=True)
+        if marked:
+            t2 = clock()
         completed = []
         for live, event in zip(active, events, strict=True):
             state = live.state
@@ -74,7 +84,17 @@ class MixedQBackend:
                     stop="eos" if ctrl.eos_stop is not None else "cap",
                     decoder_forwards=counts[0], decoder_q=counts[1], decoder_m2t=counts[2],
                     generation_encoder_forwards=0, generation_encoder_q=0, prefill_q=ctrl.prefill["Q"]))
+        if marked:
+            t3 = clock()
         self.synchronize()
+        if marked:
+            t4 = clock()
+            probe.note_advance(forward=int(self.driver.physical_forwards),
+                               active=len(active),
+                               prefill_ms=(t1 - t0) / 1e6,
+                               execute_ms=(t2 - t1) / 1e6,
+                               settle_ms=(t3 - t2) / 1e6,
+                               sync_ms=(t4 - t3) / 1e6)
         return self.fifo.NativeWave(tuple(completed), decision["actual_q"], (len(active),),
                                     sum(event["M2T"] for event in events))
 
