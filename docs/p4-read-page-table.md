@@ -112,3 +112,27 @@ uploaded every wave - the tx_attach cost. The page-table version replaces
 `fb.req_to_token_pool.req_to_token` and `owners`, so no new plumbing is needed;
 the work is confined to `GroupedAttention.__init__/_packed_triton_metadata`
 plus the two call sites in `_bind_layout`.
+
+## Open semantics question: dirty rows
+
+`_resolve_read` deliberately drops rows that are built-but-unaccepted
+(`dirty and not allow_dirty_reads`), and SDAR runs with `allow_dirty_reads=False`.
+Those rows live inside the current block (positions < head_end), so they *are*
+inside the page-table slice `table[owner, :stop]`. A naive page-table read would
+let attention see unaccepted KV - a semantic change, not a refactor.
+
+Two ways out, both inside our own bind (no algorithm change):
+
+1. **Sentinel + restore**: before the forward, scatter slot 0 (SRT's dummy row)
+   into `table[owner, dirty_positions]`, build the metadata from the sliced
+   page table, and restore the saved values after the forward. Restore needs a
+   post-forward hook on `fb.bdlm_mixedq` (the attention object already runs per
+   layer, so a small refcounted restore at the end of the last layer is enough).
+2. **Stop at the last accepted position per group**: only valid if the dirty
+   rows are a tail of the block; they are not (accepted rows are chosen by
+   confidence inside the block), so this does not work.
+
+Recommendation: option 1, gated behind `MIXEDQ_PT_READS=1`, with the acceptance
+gate being byte-identical outputs on the 1024-request BS256 queue plus a
+200-wave audit that the effective read set (page-table slice minus sentinels)
+equals today's `reads`.
