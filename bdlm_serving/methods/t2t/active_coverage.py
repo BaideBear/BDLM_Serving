@@ -154,7 +154,7 @@ def choose_from_coverage(coverage, q, b, *, law=Law()):
     if room and coverage.sorted_cold:
         c = coverage.sorted_cold[:room]
     elif room and (coverage.masks or coverage.dirty) and not coverage.sorted_cold:
-        if coverage.masks:
+        if coverage.masks and _FAST_VALIDATE:
             # coverage.prefix is strictly descending and duplicate-free, so the
             # ascending sort in ranked_mask_and_prefix is exactly a reversal.
             n = ranked_prefix_count(room, b, len(coverage.mask_sorted), len(coverage.prefix), law)
@@ -162,7 +162,7 @@ def choose_from_coverage(coverage, q, b, *, law=Law()):
             m = coverage.mask_sorted[:room-len(p)]
         else:
             m, p = ranked_mask_and_prefix(room, b, coverage.mask_sorted, coverage.prefix,
-                                          False, law)
+                                          bool(coverage.masks), law)
     return Plan(tuple(sorted((*d, *c, *m, *p))), d, c, m, p,
                 bool(d) and not (c or m or p))
 
