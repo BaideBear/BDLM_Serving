@@ -67,12 +67,19 @@ def menu_for(state, gains):
     quotes = {}
     stats = {}
     default_q = B if B in ctrl.menu() else 2 * B
-    for q in ctrl.menu():
+    menu = ctrl.menu()
+    tiers = []
+    for q in menu:
         # With sampled positions present the menu is not mandatory, and an
         # offer whose (M,U,D,q) cell has no prediction is dropped below. Skip
         # quoting it: the ordinary call is the expensive part of the menu.
         if masks and q != default_q and gains.get(*mud, q) is None:
             continue
+        tiers.append(q)
+    batched = None
+    if QUOTE_LAZY and not QUOTE_CHECK and hasattr(ctrl, "quote_stats_many"):
+        batched = ctrl.quote_stats_many(tiers)
+    for q in tiers:
         if not QUOTE_LAZY and not QUOTE_CHECK:
             rows, sampled = ctrl._call_plan(q)
             required = ctrl.dirty if ctrl.eos_stop is not None else cold | debt
@@ -81,8 +88,11 @@ def menu_for(state, gains):
                               (TAIL if rows[-1] >= ctrl.head+B else 0) | (DRAIN if closes else 0))
             stats[q] = (len(rows), rows[-1], required.issubset(rows), bool(sampled))
             continue
-        stats_fn = ctrl._quote_stats if QUOTE_LAZY else ctrl._call_stats
-        n_rows, last_row, required_ok, has_sample = stats_fn(q)
+        if batched is not None:
+            n_rows, last_row, required_ok, has_sample = batched[q]
+        else:
+            stats_fn = ctrl._quote_stats if QUOTE_LAZY else ctrl._call_stats
+            n_rows, last_row, required_ok, has_sample = stats_fn(q)
         closes = not has_sample and (ctrl.eos_stop is not None or not masks) and required_ok
         quotes[q] = Quote(partial(ctrl._call_plan, q), n_rows,
                           (TAIL if last_row >= ctrl.head+B else 0) | (DRAIN if closes else 0))

@@ -459,6 +459,54 @@ class FrozenAtlasRequest(AtlasRequest):
         required = (self.dirty & head_span) | (head_span - self.backend.bank.initialized)
         return total, last, required <= covered, sampled
 
+    def quote_stats_many(self, qs):
+        """``_quote_stats`` for several offers of one decision, sharing the block.
+
+        Every tier of one menu quotes the same admitted block and coverage, so
+        the per-call span/block/coverage lookups (and their attribute walks)
+        are hoisted out of the loop. The arithmetic matches ``_quote_stats``
+        tier by tier.
+        """
+        qs = tuple(qs)
+        if not qs:
+            return {}
+        span = self.span(self.head)
+        span_end = span[-1]
+        out = {}
+        if self.eos_stop is not None:
+            ordered = sorted(self.dirty)
+            total_dirty = len(ordered)
+            for q in qs:
+                take = ordered[:q]
+                out[q] = (len(take), (take[-1] if take else -1), len(take) == total_dirty, False)
+            return out
+        block = self._block(self.head)
+        coverage = self._coverage(self.head, block)
+        has_mask = bool(block.masks)
+        for q in qs:
+            if q == 64:
+                tail = self.span(self.head + B)
+                out[q] = (len(span) + len(tail), tail[-1], True,
+                          bool(block.masks or self._block(self.head + B).masks))
+                continue
+            if q >= B and has_mask:
+                out[q] = (len(coverage.rows), span_end, True, True)
+                continue
+            d = min(q, len(coverage.dirty))
+            room = q - d
+            if not has_mask or room <= 0:
+                out[q] = (d, span_end, d == len(coverage.dirty), False)
+                continue
+            cap = (min(room, B) * _LAW.num) // _LAW.den
+            n_prefix = min(len(coverage.prefix), cap, room - 1)
+            n_mask = min(len(coverage.mask_sorted), room - n_prefix)
+            required_ok = d == len(coverage.dirty)
+            if coverage.missing:
+                required_ok = (required_ok and n_mask > 0
+                               and max(coverage.missing) <= coverage.rank[n_mask - 1])
+            out[q] = (d + n_mask + n_prefix, span_end, required_ok, (n_mask + n_prefix) > 0)
+        return out
+
     def _quote_stats(self, q):
         """O(1) quote for one legal offer, from counts only.
 
