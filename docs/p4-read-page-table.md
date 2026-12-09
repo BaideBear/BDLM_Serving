@@ -43,8 +43,9 @@ per-wave `positions/slots` pair per group.
 1. Byte-for-byte: same outputs on the 1024-request BS256 queue as 147.33 s run
    (951 / 1,505,055 / 249,371) plus identical per-wave read sets on a sampled
    200-wave audit against the current `_resolve_read`.
-2. Wall: must beat 147.33 s by more than the 1% noise band, and must not change
-   any budget decision.
+2. Throughput: must beat 1,625.5 delivered tok/s by more than the 1% noise band
+   (equivalently <= 127.9 s at the current token count, after the remaining
+   host items), and must not change any budget decision.
 3. Applies to both models: the receipt/plan path is shared with LLaDA; the
    read view must be model-agnostic.
 
