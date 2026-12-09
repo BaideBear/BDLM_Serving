@@ -274,6 +274,24 @@ def _cuda_probe_dump():
 
 atexit.register(_cuda_probe_dump)
 
+
+
+_PROFILE = {"start": None, "count": 0, "seen": 0, "rows": {}}
+
+
+def _profile_dump():
+    window = environ.get("SDAR_TORCH_PROFILE")
+    if not window or not _PROFILE["rows"]:
+        return
+    top = sorted(_PROFILE["rows"].items(), key=lambda kv: -kv[1])[:25]
+    total = sum(_PROFILE["rows"].values())
+    print("torch_profile total_ms", round(total / 1000, 1), flush=True)
+    for name, us in top:
+        print(f"torch_profile {us/1000:9.1f} ms  {name[:90]}", flush=True)
+
+
+atexit.register(_profile_dump)
+
 def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     selected = []
     for index, (live, offer) in enumerate(zip(driver.live if lives is None else lives, offers, strict=True)):
@@ -283,7 +301,26 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     if reserve:
         driver.reserve_wave(jobs)
     before = driver.physical_forwards
-    if environ.get("SDAR_CUDA_PROBE") == "1":
+    window = environ.get("SDAR_TORCH_PROFILE")
+    profiling = False
+    if window and _CUDA_PROBE["waves"] < 10**9:
+        try:
+            start_s, count_s = window.split(":")
+            start, count = int(start_s), int(count_s)
+        except ValueError:
+            start = count = 0
+        seen = _PROFILE["seen"]
+        _PROFILE["seen"] = seen + 1
+        profiling = start <= seen < start + count
+    if profiling:
+        import torch
+        from torch.profiler import ProfilerActivity
+        with torch.profiler.profile(activities=[ProfilerActivity.CUDA]) as prof:
+            logits, plan = driver.forward(jobs, selected=selected)
+        for item in prof.key_averages():
+            if item.self_device_time_total:
+                _PROFILE["rows"][item.key] = _PROFILE["rows"].get(item.key, 0.0) + item.self_device_time_total
+    elif environ.get("SDAR_CUDA_PROBE") == "1":
         import torch
         from time import perf_counter
         start_ev = torch.cuda.Event(enable_timing=True)
