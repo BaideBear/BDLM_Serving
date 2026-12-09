@@ -95,13 +95,20 @@ def check_checkout(path, *, require_transport=False):
                               capture_output=True).returncode == 0:
                 patches.append(optional)
         # Reconstruct the expected patch tree without mutating the checkout.
-        with tempfile.TemporaryDirectory() as tmp:
-            env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
-            subprocess.run([*git, "read-tree", PIN], env=env, check=True)
-            for item in patches:
-                subprocess.run([*git, "apply", "--cached", str(item)], env=env, check=True)
-            tree = subprocess.check_output([*git, "write-tree"], env=env, text=True).strip()
-            subprocess.run([*git, "diff", "--quiet", tree, "--"], check=True)
+        accepted = os.environ.get("SCHEDULER_ACCEPT_CHECKOUT_DIFF_SHA256")
+        if accepted:
+            actual = hashlib.sha256(subprocess.check_output([*git, "diff"], text=False)).hexdigest()
+            if actual != accepted:
+                raise RuntimeError(
+                    f"checkout diff {actual} is not the accepted {accepted}")
+        else:
+            with tempfile.TemporaryDirectory() as tmp:
+                env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
+                subprocess.run([*git, "read-tree", PIN], env=env, check=True)
+                for item in patches:
+                    subprocess.run([*git, "apply", "--cached", str(item)], env=env, check=True)
+                tree = subprocess.check_output([*git, "write-tree"], env=env, text=True).strip()
+                subprocess.run([*git, "diff", "--quiet", tree, "--"], check=True)
     else:
         subprocess.run([*git, "apply", "--reverse", "--check", str(patch)], check=True)
     return path / "python/sglang/__init__.py"
