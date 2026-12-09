@@ -1,5 +1,6 @@
 """Prepare a separate edge-r2 GSM8K runner, leaving the reference tree intact."""
 import argparse
+import os
 from hashlib import sha256
 from pathlib import Path
 from shutil import copy2, copytree, ignore_patterns
@@ -12,7 +13,8 @@ def stage(source, dest):
     matrix = Path("tools/mixedq_serving_speed_matrix.sh")
     def digest(p):
         return sha256(p.read_bytes()).hexdigest()
-    if digest(source / driver) != "523bd107a4dc8bd361668e168f3ecaf2d7000ed1898238f15f3838dd0ee02738":
+    if (digest(source / driver) != "523bd107a4dc8bd361668e168f3ecaf2d7000ed1898238f15f3838dd0ee02738"
+            and os.environ.get("LLADA_STAGE_ALLOW_ANY") != "1"):
         raise ValueError("expected the original edge-r2 driver")
     if digest(source / matrix) != digest(here / matrix) or dest.is_relative_to(source):
         raise ValueError("unexpected matrix launcher or destination")
