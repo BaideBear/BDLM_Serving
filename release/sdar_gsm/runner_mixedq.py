@@ -19,6 +19,9 @@ from .workload import QueuePlan
 
 _ADVANCE_TRACE = os.environ.get("SDAR_WAVE_TIMING")
 _ADVANCE_ROWS: list[dict] = []
+_HOST_PROFILE = os.environ.get("SDAR_HOST_PROFILE")
+_HOST_PROFILER = None
+_HOST_SEEN = 0
 
 
 def _dump_advance_rows():
@@ -28,7 +31,16 @@ def _dump_advance_rows():
         json.dump({"rows": _ADVANCE_ROWS}, handle)
 
 
+def _dump_host_profile():
+    if _HOST_PROFILER is None or not _HOST_PROFILE:
+        return
+    import pstats
+    with open(f"{_HOST_PROFILE}.txt", "w", encoding="utf-8") as handle:
+        pstats.Stats(_HOST_PROFILER, stream=handle).sort_stats("tottime").print_stats(45)
+
+
 atexit.register(_dump_advance_rows)
+atexit.register(_dump_host_profile)
 
 
 def _digest(path: str | Path) -> str:
@@ -98,6 +110,20 @@ def _backend_class():
             fifo = importlib.import_module("experiments.gemma-serving.native_fifo")
             if not active or tuple(map(id, active)) != tuple(map(id, self.driver.live)):
                 raise RuntimeError("FIFO and SGLang rosters differ")
+            global _HOST_PROFILER, _HOST_SEEN
+            profiling = False
+            if _HOST_PROFILE:
+                try:
+                    prof_start, prof_count = (int(v) for v in _HOST_PROFILE.split(":"))
+                except ValueError:
+                    prof_start = prof_count = 0
+                profiling = prof_start <= _HOST_SEEN < prof_start + prof_count
+                _HOST_SEEN += 1
+                if profiling and _HOST_PROFILER is None:
+                    import cProfile
+                    _HOST_PROFILER = cProfile.Profile()
+            if profiling:
+                _HOST_PROFILER.enable()
             marked = _ADVANCE_TRACE is not None
             if marked:
                 import time
@@ -158,6 +184,8 @@ def _backend_class():
                 self.timed[1].record()
                 self.timed[1].synchronize()
                 self.forward_cuda_ms += self.timed[0].elapsed_time(self.timed[1])
+            if profiling:
+                _HOST_PROFILER.disable()
             return fifo.NativeWave(
                 tuple(completed),
                 decision["actual_q"],
