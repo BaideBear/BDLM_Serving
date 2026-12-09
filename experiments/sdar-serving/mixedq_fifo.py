@@ -1,9 +1,25 @@
 """SDAR Mixed-Q FIFO admission. Allocate the request state only at admission."""
+import atexit
+import json
+import os
 from dataclasses import dataclass
 from importlib import import_module
 from time import perf_counter_ns
 
 from bdlm_serving.runtime.mixedq_request import RequestSpec
+
+_ADVANCE_TRACE = os.environ.get("SDAR_WAVE_TIMING")
+_ADVANCE_ROWS = []
+
+
+def _dump_advance_rows():
+    if not _ADVANCE_TRACE or not _ADVANCE_ROWS:
+        return
+    with open(f"{_ADVANCE_TRACE}.advance.json", "w", encoding="utf-8") as handle:
+        json.dump({"rows": _ADVANCE_ROWS}, handle)
+
+
+atexit.register(_dump_advance_rows)
 
 
 @dataclass(frozen=True)
@@ -57,8 +73,7 @@ class MixedQBackend:
     def advance(self, active):
         if not active or tuple(map(id, active)) != tuple(map(id, self.driver.live)):
             raise RuntimeError("FIFO and SGLang rosters differ")
-        probe = import_module("experiments.sdar-serving.srt_wave")
-        marked = probe._WAVE_TIMING_PATH is not None
+        marked = _ADVANCE_TRACE is not None
         clock = perf_counter_ns
         if marked:
             t0 = clock()
@@ -89,12 +104,12 @@ class MixedQBackend:
         self.synchronize()
         if marked:
             t4 = clock()
-            probe.note_advance(forward=int(self.driver.physical_forwards),
-                               active=len(active),
-                               prefill_ms=(t1 - t0) / 1e6,
-                               execute_ms=(t2 - t1) / 1e6,
-                               settle_ms=(t3 - t2) / 1e6,
-                               sync_ms=(t4 - t3) / 1e6)
+            _ADVANCE_ROWS.append(dict(forward=int(self.driver.physical_forwards),
+                                      active=len(active),
+                                      prefill_ms=(t1 - t0) / 1e6,
+                                      execute_ms=(t2 - t1) / 1e6,
+                                      settle_ms=(t3 - t2) / 1e6,
+                                      sync_ms=(t4 - t3) / 1e6))
         return self.fifo.NativeWave(tuple(completed), decision["actual_q"], (len(active),),
                                     sum(event["M2T"] for event in events))
 
