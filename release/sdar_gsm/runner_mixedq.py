@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Mapping
@@ -46,7 +47,11 @@ def load_mixedq_inputs(*, checkpoint: str | Path, timing: str | Path,
     if policy_timing.fingerprint(config) != timing_payload["runtime"]["checkpoint_config"]:
         raise ValueError("SDAR timing table and serving checkpoint differ")
     if batch not in timing_payload["required_batches"]:
-        raise ValueError(f"SDAR timing input has no required slice for BS{batch}")
+        # Tiny batches have no same-batch slice; StaticTimeDB.slice_for clamps to
+        # the smallest measured batch under MIXEDQ_CROSS_N (default on). Recorded
+        # as an explicit approximation for the BS1/2/4/8 probes.
+        if not (batch < 16 and os.environ.get("SDAR_TINY_BATCH_NEAREST_SLICE", "1") == "1"):
+            raise ValueError(f"SDAR timing input has no required slice for BS{batch}")
     if not db.slice_for(batch).points:
         raise ValueError(f"SDAR timing input has no qualified points for BS{batch}")
     return table, db, timing_payload, config
@@ -64,6 +69,9 @@ def _backend_class():
             super().__init__(*args, **kwargs)
             self.t2t_by_rid: dict[str, int] = {}
             self.t2t_total = 0
+            self.forward_cuda_ms = 0.0
+            self.prefill_wall_ms = 0.0
+            self.timed = None
 
         def open(self, request):
             live = super().open(request)
@@ -76,7 +84,13 @@ def _backend_class():
             fifo = importlib.import_module("experiments.gemma-serving.native_fifo")
             if not active or tuple(map(id, active)) != tuple(map(id, self.driver.live)):
                 raise RuntimeError("FIFO and SGLang rosters differ")
+            if self.timed is not None:
+                import time
+                prefill_tick = time.perf_counter_ns()
             self.driver.prefill()
+            if self.timed is not None:
+                self.prefill_wall_ms += (time.perf_counter_ns()-prefill_tick)/1e6
+                self.timed[0].record()
             decision, _, events, _ = self.budget.advance(
                 self.driver, self.policy, self.gains, reserve=True,
             )
@@ -107,6 +121,10 @@ def _backend_class():
                     ))
             self.t2t_total += wave_t2t
             self.synchronize()
+            if self.timed is not None:
+                self.timed[1].record()
+                self.timed[1].synchronize()
+                self.forward_cuda_ms += self.timed[0].elapsed_time(self.timed[1])
             return fifo.NativeWave(
                 tuple(completed),
                 decision["actual_q"],
@@ -215,9 +233,22 @@ def run_mixedq(
         warmup = fifo.run_fifo(
             plan.warmup_requests(), backend, max_active=plan.batch,
         )
+        import importlib as _il
+        _srt_wave = _il.import_module("experiments.sdar-serving.srt_wave")
+        _srt_wave.FORWARD_EVENTS = []
+        backend.timed = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
+        before = (backend.forward_cuda_ms, backend.prefill_wall_ms)
         measurement = fifo.run_fifo(
             plan.measurement_requests(), backend, max_active=plan.batch,
         )
+        backend.timed = None
+        torch.cuda.synchronize(runner.device)
+        pure_forward_ms = sum(a.elapsed_time(b) for a, b in _srt_wave.FORWARD_EVENTS)
+        _srt_wave.FORWARD_EVENTS = None
+        captured["decode_timing"] = dict(
+            forward_cuda_ms=pure_forward_ms,
+            decode_span_ms=backend.forward_cuda_ms-before[0],
+            prefill_wall_ms=backend.prefill_wall_ms-before[1])
         if driver.live or backend.ledger:
             raise RuntimeError("SDAR GSM FIFO leaked a request or KV slot")
         captured["warmup"] = warmup
@@ -258,6 +289,7 @@ def run_mixedq(
             warmup_t2t=captured["t2t_warmup"],
             measurement_t2t=captured["t2t_measurement"],
         )
+        summary["measurement"].update(captured["decode_timing"])
         outputs = output_rows(
             plan,
             captured["measurement"],

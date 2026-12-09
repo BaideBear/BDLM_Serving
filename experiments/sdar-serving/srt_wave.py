@@ -292,6 +292,9 @@ def _profile_dump():
 
 atexit.register(_profile_dump)
 
+FORWARD_EVENTS = None
+
+
 def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     selected = []
     for index, (live, offer) in enumerate(zip(driver.live if lives is None else lives, offers, strict=True)):
@@ -333,6 +336,13 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
         _CUDA_PROBE["waves"] += 1
         _CUDA_PROBE["cuda_ms"] += start_ev.elapsed_time(end_ev)
         _CUDA_PROBE["wall_ms"] += (perf_counter() - wall0) * 1e3
+    elif FORWARD_EVENTS is not None:
+        import torch
+        event_pair = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
+        event_pair[0].record()
+        logits, plan = driver.forward(jobs, selected=selected)
+        event_pair[1].record()
+        FORWARD_EVENTS.append(event_pair)
     else:
         logits, plan = driver.forward(jobs, selected=selected)
     indptr = tuple(plan.request_qo_indptr)
