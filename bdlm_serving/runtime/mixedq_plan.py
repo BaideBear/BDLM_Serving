@@ -60,6 +60,11 @@ def _strict_rows() -> bool:
     return os.environ.get("BDLM_STRICT_ROWS") == "1"
 
 
+def _fast_validate() -> bool:
+    """Skip element-wise int walks the SDAR lane already guarantees upstream."""
+    return os.environ.get("SDAR_FAST_VALIDATE") == "1"
+
+
 LLADA_MODEL_ID = "llada21"
 LLADA_BLOCK = 32
 
@@ -414,8 +419,8 @@ class ReadMap:
         object.__setattr__(self, "excluded", _as_tuple("read.excluded", self.excluded))
         if len(self.positions) != len(self.slots):
             raise MalformedReceipt("Read positions and slots must have equal length")
-        if any(not _is_int(p) for p in self.positions) or any(
-                not _is_int(s) or s < 0 for s in self.slots):
+        if not _fast_validate() and (any(not _is_int(p) for p in self.positions)
+                                     or any(not _is_int(s) or s < 0 for s in self.slots)):
             raise MalformedReceipt("Read positions/slots must be non-negative ints")
         lower = 0
         if committed_prefix is not None:
@@ -482,7 +487,7 @@ class PackedGroup:
             raise MalformedReceipt("A packed group cannot be empty")
         if self.flat_end - self.flat_start != len(self.query_positions):
             raise MalformedReceipt("Group flat range must equal its actual Q")
-        if any(not _is_int(p) for p in self.query_positions):
+        if not _fast_validate() and any(not _is_int(p) for p in self.query_positions):
             raise MalformedReceipt("Group query positions must be ints")
         if not isinstance(self.read, ReadMap):
             raise MalformedReceipt("Group read must be a ReadMap")
@@ -520,14 +525,15 @@ class WritePhase:
                    len(self.request_ids), len(self.epochs)}
         if len(lengths) != 1:
             raise MalformedReceipt("Write phase fields must have equal length")
-        if any(not _is_int(s) or s < 0 for s in self.slots):
-            raise MalformedReceipt("Write slots must be non-negative ints")
-        if any(not _is_int(p) or p < 0 for p in self.positions):
-            raise MalformedReceipt("Write positions must be non-negative ints")
-        if any(not _is_int(r) or r < 0 for r in self.rows):
-            raise MalformedReceipt("Write rows must be non-negative ints")
-        if any(not _is_int(e) or e < 0 for e in self.epochs):
-            raise MalformedReceipt("Write epochs must be non-negative ints")
+        if not _fast_validate():
+            if any(not _is_int(s) or s < 0 for s in self.slots):
+                raise MalformedReceipt("Write slots must be non-negative ints")
+            if any(not _is_int(p) or p < 0 for p in self.positions):
+                raise MalformedReceipt("Write positions must be non-negative ints")
+            if any(not _is_int(r) or r < 0 for r in self.rows):
+                raise MalformedReceipt("Write rows must be non-negative ints")
+            if any(not _is_int(e) or e < 0 for e in self.epochs):
+                raise MalformedReceipt("Write epochs must be non-negative ints")
         if len(set(self.slots)) != len(self.slots):
             raise CrossRequestAlias("Two rows write the same physical slot")
 

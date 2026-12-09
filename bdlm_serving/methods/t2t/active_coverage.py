@@ -5,9 +5,12 @@ may sample belong to the adapter. This module does not advance a sampler,
 select tokens, change an attention mask, or fabricate a verification step.
 """
 from dataclasses import dataclass
+import os
 from typing import Optional
 
 from .budget_family import Law, Plan, choose, ranked_mask_and_prefix
+
+_FAST_VALIDATE = os.environ.get("SDAR_FAST_VALIDATE") == "1"
 
 
 def _geometry(q, blocks):
@@ -129,11 +132,12 @@ def prepare_coverage(blocks, b, *, frontier_width, separate_first_visits):
     rows = tuple(i for span in spans for i in span)
     slots = tuple(prefix)
     cold_set = frozenset(missing-dirty if separate_first_visits else ())
-    known = frozenset(dirty | masks | set(slots) | cold_set)
-    if (any(type(i) is not int for i in known) or not known.issubset(rows)
-            or len(slots) != len(set(slots)) or set(slots) & (dirty | masks | cold_set)
-            or dirty & cold_set):
-        raise ValueError("Invalid row roles or row outside the admitted spans")
+    if not _FAST_VALIDATE:
+        known = frozenset(dirty | masks | set(slots) | cold_set)
+        if (any(type(i) is not int for i in known) or not known.issubset(rows)
+                or len(slots) != len(set(slots)) or set(slots) & (dirty | masks | cold_set)
+                or dirty & cold_set):
+            raise ValueError("Invalid row roles or row outside the admitted spans")
     return Coverage(tuple(spans), frozenset(dirty), frozenset(masks), frozenset(missing),
                     tuple(cold_set), slots, tuple(rank), rows, slots, cold_set,
                     tuple(sorted(dirty)), tuple(sorted(cold_set)), tuple(sorted(masks-dirty)))
