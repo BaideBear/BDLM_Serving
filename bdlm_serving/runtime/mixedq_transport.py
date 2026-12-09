@@ -237,7 +237,8 @@ def prepare_schedule_batch(
     _require(bool(reqs) and len(set(rids)) == len(rids) == len(by_rid) == len(receipt.requests)
              and set(rids) == set(by_rid),
              "receipt IDs must cover exactly the distinct live request IDs")
-    plan = build_plan(replace(receipt, requests=tuple(by_rid[rid] for rid in rids)))
+    plan = build_plan(replace(receipt, requests=tuple(by_rid[rid] for rid in rids)),
+                      validate=not _fast())
     _require(all(req.actual_q > 0 for req in plan.requests), "empty request rows")
     count = sum(len(r.query_positions) for r in plan.receipt.requests)
     if isinstance(token_ids, Sequence) and not isinstance(token_ids, (str, bytes, Mapping)):

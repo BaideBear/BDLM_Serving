@@ -994,7 +994,8 @@ def _base_groups(receipt: MixedQReceipt) -> tuple[_BaseGroup, ...]:
 
 
 def build_plan(receipt: MixedQReceipt, *,
-               group_order: Sequence[int] | None = None, profile: dict[str, float] | None = None) -> MixedQPlan:
+               group_order: Sequence[int] | None = None, profile: dict[str, float] | None = None,
+               validate: bool = True) -> MixedQPlan:
     """Pack one bounded LLaDA Mixed-Q physical forward plan.
 
     ``group_order`` is an optional permutation of the request-order groups
@@ -1009,7 +1010,13 @@ def build_plan(receipt: MixedQReceipt, *,
     """
 
     start = perf_counter_ns() if profile is not None else 0
-    checks = validate_receipt(receipt)
+    if validate:
+        checks = validate_receipt(receipt)
+    else:
+        # Throughput mode: the caller built this receipt from live controller
+        # state. Skip the per-request structural walk and the cross-request slot
+        # alias scan, but still derive the QChecks the plan carries.
+        checks = tuple(_check_q(request, receipt.block_size) for request in receipt.requests)
     for check in checks:
         if check.legality is QLegality.ILLEGAL:
             raise IllegalQLegality(
