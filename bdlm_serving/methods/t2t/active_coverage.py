@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import os
 from typing import Optional
 
-from .budget_family import Law, Plan, choose, ranked_mask_and_prefix
+from .budget_family import Law, Plan, choose, ranked_mask_and_prefix, ranked_prefix_count
 
 _FAST_VALIDATE = os.environ.get("SDAR_FAST_VALIDATE") == "1"
 
@@ -145,7 +145,8 @@ def prepare_coverage(blocks, b, *, frontier_width, separate_first_visits):
 
 def choose_from_coverage(coverage, q, b, *, law=Law()):
     """``choose`` with the q-independent sorts already done."""
-    if type(q) is not int or type(b) is not int or not 0 < q <= 2*b or not isinstance(law, Law):
+    if not _FAST_VALIDATE and (type(q) is not int or type(b) is not int
+                               or not 0 < q <= 2*b or not isinstance(law, Law)):
         raise ValueError("Invalid budget, block width or allocation law")
     d = coverage.sorted_dirty[:q]
     room = q - len(d)
@@ -153,8 +154,15 @@ def choose_from_coverage(coverage, q, b, *, law=Law()):
     if room and coverage.sorted_cold:
         c = coverage.sorted_cold[:room]
     elif room and (coverage.masks or coverage.dirty) and not coverage.sorted_cold:
-        m, p = ranked_mask_and_prefix(room, b, coverage.mask_sorted, coverage.prefix,
-                                      bool(coverage.masks), law)
+        if coverage.masks:
+            # coverage.prefix is strictly descending and duplicate-free, so the
+            # ascending sort in ranked_mask_and_prefix is exactly a reversal.
+            n = ranked_prefix_count(room, b, len(coverage.mask_sorted), len(coverage.prefix), law)
+            p = tuple(reversed(coverage.prefix[:n]))
+            m = coverage.mask_sorted[:room-len(p)]
+        else:
+            m, p = ranked_mask_and_prefix(room, b, coverage.mask_sorted, coverage.prefix,
+                                          False, law)
     return Plan(tuple(sorted((*d, *c, *m, *p))), d, c, m, p,
                 bool(d) and not (c or m or p))
 
