@@ -343,6 +343,9 @@ atexit.register(_wave_timing_dump)
 
 _PROFILE = {"start": None, "count": 0, "seen": 0, "rows": {}}
 
+_TRACE_SPEC = environ.get("SDAR_TORCH_TRACE")
+_TRACE_STATE = {"seen": -1, "done": False}
+
 
 def _profile_dump():
     window = environ.get("SDAR_TORCH_PROFILE")
@@ -375,6 +378,7 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     if _WAVE_RECORDER is not None:
         _WAVE_RECORDER.mark("x_select_reserve")
     before = driver.physical_forwards
+    trace_this = _TRACE_SPEC is not None and not _TRACE_STATE["done"] and _TRACE_STATE["seen"] >= int(_TRACE_SPEC.split(":")[0])
     window = environ.get("SDAR_TORCH_PROFILE")
     profiling = False
     if window and _CUDA_PROBE["waves"] < 10**9:
@@ -386,7 +390,18 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
         seen = _PROFILE["seen"]
         _PROFILE["seen"] = seen + 1
         profiling = start <= seen < start + count
-    if profiling:
+    _TRACE_STATE["seen"] += 1
+    trace_now = (_TRACE_SPEC is not None and not _TRACE_STATE["done"]
+                 and _TRACE_STATE["seen"] == int(_TRACE_SPEC.split(":")[0]))
+    if trace_now:
+        import torch
+        from torch.profiler import ProfilerActivity
+        _parts = _TRACE_SPEC.split(":")
+        with torch.profiler.profile(activities=[ProfilerActivity.CUDA]) as prof:
+            logits, plan = driver.forward(jobs, selected=selected)
+        prof.export_chrome_trace(_parts[2] if len(_parts) > 2 else _parts[1])
+        _TRACE_STATE["done"] = True
+    elif profiling:
         import torch
         from torch.profiler import ProfilerActivity
         with torch.profiler.profile(activities=[ProfilerActivity.CUDA]) as prof:
