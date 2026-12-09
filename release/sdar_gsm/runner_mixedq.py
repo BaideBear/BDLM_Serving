@@ -20,6 +20,12 @@ from .workload import QueuePlan
 _ADVANCE_TRACE = os.environ.get("SDAR_WAVE_TIMING")
 _ADVANCE_ROWS: list[dict] = []
 _HOST_PROFILE = os.environ.get("SDAR_HOST_PROFILE")
+if _HOST_PROFILE:
+    _HOST_PROFILE_PATH, _profile_start, _profile_count = _HOST_PROFILE.rsplit(":", 2)
+    _HOST_PROFILE_START, _HOST_PROFILE_COUNT = int(_profile_start), int(_profile_count)
+else:
+    _HOST_PROFILE_PATH = None
+    _HOST_PROFILE_START = _HOST_PROFILE_COUNT = 0
 _HOST_PROFILER = None
 _HOST_SEEN = 0
 
@@ -32,10 +38,10 @@ def _dump_advance_rows():
 
 
 def _dump_host_profile():
-    if _HOST_PROFILER is None or not _HOST_PROFILE:
+    if _HOST_PROFILER is None or not _HOST_PROFILE_PATH:
         return
     import pstats
-    with open(f"{_HOST_PROFILE}.txt", "w", encoding="utf-8") as handle:
+    with open(f"{_HOST_PROFILE_PATH}.txt", "w", encoding="utf-8") as handle:
         pstats.Stats(_HOST_PROFILER, stream=handle).sort_stats("tottime").print_stats(45)
 
 
@@ -112,18 +118,15 @@ def _backend_class():
                 raise RuntimeError("FIFO and SGLang rosters differ")
             global _HOST_PROFILER, _HOST_SEEN
             profiling = False
-            if _HOST_PROFILE:
-                try:
-                    prof_start, prof_count = (int(v) for v in _HOST_PROFILE.split(":"))
-                except ValueError:
-                    prof_start = prof_count = 0
-                profiling = prof_start <= _HOST_SEEN < prof_start + prof_count
+            if _HOST_PROFILE_PATH:
+                profiling = (_HOST_PROFILE_START <= _HOST_SEEN
+                             < _HOST_PROFILE_START + _HOST_PROFILE_COUNT)
                 _HOST_SEEN += 1
                 if profiling and _HOST_PROFILER is None:
                     import cProfile
                     _HOST_PROFILER = cProfile.Profile()
                     try:
-                        with open(f"{_HOST_PROFILE}.started", "w", encoding="ascii") as mark:
+                        with open(f"{_HOST_PROFILE_PATH}.started", "w", encoding="ascii") as mark:
                             mark.write(f"advance={_HOST_SEEN}\n")
                     except OSError:
                         pass
@@ -191,7 +194,7 @@ def _backend_class():
                 self.forward_cuda_ms += self.timed[0].elapsed_time(self.timed[1])
             if profiling:
                 _HOST_PROFILER.disable()
-                if _HOST_SEEN == prof_start + prof_count:
+                if _HOST_SEEN == _HOST_PROFILE_START + _HOST_PROFILE_COUNT:
                     _dump_host_profile()
             return fifo.NativeWave(
                 tuple(completed),
