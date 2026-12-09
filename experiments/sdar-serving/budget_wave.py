@@ -1,19 +1,37 @@
 """Translate frozen SDAR controller states to the archived Mixed-Q allocator."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import partial
 from importlib import import_module
 from math import isfinite
+from os import environ
 
 from bdlm_serving.runtime.mixedq_budget_solver import Action
 from tools.mixedq_timedb_spread import DRAIN, TAIL
 
 B = 32
+QUOTE_CHECK = environ.get("SDAR_QUOTE_CHECK") == "1"
+QUOTE_LAZY = environ.get("SDAR_LAZY_QUOTE") == "1"
 
 
 @dataclass(frozen=True)
 class Quote:
-    rows: tuple
-    sampled: tuple
+    _build: object
+    n_rows: int
     flags: int
+    _value: list = field(default_factory=list, compare=False, repr=False)
+
+    def _materialize(self):
+        if not self._value:
+            self._value.append(self._build())
+        return self._value[0]
+
+    @property
+    def rows(self):
+        return self._materialize()[0]
+
+    @property
+    def sampled(self):
+        return self._materialize()[1]
 
 
 def menu_for(state, gains):
@@ -26,6 +44,7 @@ def menu_for(state, gains):
     debt = ctrl.dirty & head
     mud = len(masks), len(cold), len(debt)
     quotes = {}
+    stats = {}
     default_q = B if B in ctrl.menu() else 2 * B
     for q in ctrl.menu():
         # With sampled positions present the menu is not mandatory, and an
@@ -33,24 +52,45 @@ def menu_for(state, gains):
         # quoting it: the ordinary call is the expensive part of the menu.
         if masks and q != default_q and gains.get(*mud, q) is None:
             continue
-        rows, sampled = ctrl._call_plan(q)
-        required = ctrl.dirty if ctrl.eos_stop is not None else cold | debt
-        closes = not sampled and (ctrl.eos_stop is not None or not masks) and required.issubset(rows)
-        quotes[q] = Quote(rows, sampled, (TAIL if rows[-1] >= ctrl.head+B else 0) | (DRAIN if closes else 0))
+        if not QUOTE_LAZY and not QUOTE_CHECK:
+            rows, sampled = ctrl._call_plan(q)
+            required = ctrl.dirty if ctrl.eos_stop is not None else cold | debt
+            closes = not sampled and (ctrl.eos_stop is not None or not masks) and required.issubset(rows)
+            quotes[q] = Quote(lambda rows=rows, sampled=sampled: (rows, sampled), len(rows),
+                              (TAIL if rows[-1] >= ctrl.head+B else 0) | (DRAIN if closes else 0))
+            stats[q] = (len(rows), rows[-1], required.issubset(rows), bool(sampled))
+            continue
+        stats_fn = ctrl._quote_stats if QUOTE_LAZY else ctrl._call_stats
+        n_rows, last_row, required_ok, has_sample = stats_fn(q)
+        closes = not has_sample and (ctrl.eos_stop is not None or not masks) and required_ok
+        quotes[q] = Quote(partial(ctrl._call_plan, q), n_rows,
+                          (TAIL if last_row >= ctrl.head+B else 0) | (DRAIN if closes else 0))
+        stats[q] = (n_rows, last_row, required_ok, has_sample)
+    if QUOTE_CHECK:
+        for q, quote in quotes.items():
+            rows, sampled = ctrl._call_plan(q)
+            required = ctrl.dirty if ctrl.eos_stop is not None else cold | debt
+            closes = not sampled and (ctrl.eos_stop is not None or not masks) and required.issubset(rows)
+            flags = (TAIL if rows[-1] >= ctrl.head+B else 0) | (DRAIN if closes else 0)
+            if (len(rows), flags) != (quote.n_rows, quote.flags):
+                raise RuntimeError(
+                    f"lazy quote disagrees for Q{q}: stats={(quote.n_rows, quote.flags)} "
+                    f"call={(len(rows), flags)} rows={rows} sampled={sampled} "
+                    f"head={ctrl.head} masks={sorted(masks)} debt={sorted(debt)} cold={sorted(cold)}")
     default = quotes[default_q]
-    mandatory = ctrl.eos_stop is not None or all(not item.sampled for item in quotes.values())
+    mandatory = ctrl.eos_stop is not None or all(not stats[q][3] for q in quotes)
     actions = []
     for q, item in quotes.items():
         if mandatory and q != default_q:
             continue
-        gain = gains.get(*mud, q) if item.sampled else 0.
+        gain = gains.get(*mud, q) if stats[q][3] else 0.
         if gain is not None:
             if not isfinite(gain) or gain < 0:
                 raise ValueError("invalid M2T prediction")
-            actions.append(Action(q, len(item.rows), gain, item.flags))
+            actions.append(Action(q, item.n_rows, gain, item.flags))
     if not actions:
         raise ValueError("SDAR gain table has no prediction for this menu")
-    return actions, Action(default_q, len(default.rows), 0., default.flags), quotes
+    return actions, Action(default_q, default.n_rows, 0., default.flags), quotes
 
 
 def make_policy(timedb, batch, *, margin_percent=10):

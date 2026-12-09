@@ -369,6 +369,8 @@ class _Driver:
         if (reuse_committed_residents or use_committed_prefix) and not frozen:
             raise ValueError("resident descriptor reuse requires frozen LLaDA leases")
         self.single_schedule_plan = single_schedule_plan
+        self.fast_audits = (environ.get("SCHEDULER_SDAR_FAST") == "1"
+                            and environ.get("SDAR_VIS_CHECK") != "1")
         self.batch_frozen_sampling = batch_frozen_sampling
         self.host_score_only_settlement = environ.get("SCHEDULER_HOST_SCORE_ONLY_SETTLEMENT") == "1"
         if self.host_score_only_settlement and not (frozen and batch_frozen_sampling and host_edit_selection):
@@ -801,7 +803,9 @@ class _Driver:
                         profile["receipt_ms"] = (perf_counter_ns()-stamp)/1e6
                     plan = build_plan(receipt, profile=profile)
                     stamp = perf_counter_ns() if profile is not None else 0
-                    _check_decoder_visibility(plan, selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility)
+                    if not (self.fast_audits and self.frozen):
+                        _check_decoder_visibility(plan, selected, self.frozen,
+                                                  reuse_ordered=self.reuse_ordered_visibility)
                     if profile is not None:
                         profile["visibility_check_ms"] = (perf_counter_ns()-stamp)/1e6
                         profile["groups"] = len(plan.groups)
@@ -838,7 +842,9 @@ class _Driver:
                 self.transport_field_check_ms = descriptor.field_check_ms = {}
             if plan is None:
                 plan = descriptor.plan
-                _check_decoder_visibility(plan, selected, self.frozen, reuse_ordered=self.reuse_ordered_visibility)
+                if not (self.fast_audits and self.frozen):
+                    _check_decoder_visibility(plan, selected, self.frozen,
+                                              reuse_ordered=self.reuse_ordered_visibility)
                 expected_positions = tuple(p for _, positions, _, _ in jobs for p in positions)
                 expected_indptr = (0, *accumulate(len(positions) for _, positions, _, _ in jobs))
             else:

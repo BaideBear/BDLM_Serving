@@ -125,7 +125,8 @@ def run(a):
             nonlocal stage
             driver = _Driver(runner, config, bind, {}, schedule_transport=True, frozen=True, audit_kv=False,
                              single_schedule_plan=True, backend="flashinfer_fa2", prefill_backend="sglang_triton",
-                             prefill_max_requests=16)
+                             prefill_max_requests=16,
+                             reuse_slot_entries=os.environ.get("SDAR_REUSE_SLOT_ENTRIES") == "1")
             backend = mixedq_fifo.MixedQBackend(driver, factory(), gains, device=runner.device,
                                                 special_ids=tokenizer.all_special_ids,
                                                 synchronize=lambda: torch.cuda.synchronize(runner.device))

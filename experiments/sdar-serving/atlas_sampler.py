@@ -388,6 +388,93 @@ class FrozenAtlasRequest(AtlasRequest):
     def _plan(self, q):
         return self._call_plan(q)[0]
 
+    def _call_stats(self, q):
+        """(n_rows, last_row, required_subset, has_sample) without materializing rows.
+
+        The allocator prices every legal offer but executes exactly one, so the
+        row tuple is only needed for the chosen offer. Every quantity here is
+        derived from the same components ``ordinary_from_coverage`` uses, so a
+        strict-mode check can compare it against ``_call_plan`` verbatim.
+        """
+        from bdlm_serving.methods.t2t.active_coverage import select_from_coverage
+        if q not in self.menu():
+            raise UnsupportedSdarAtlas(f"Q{q} is not legal in this exact state")
+        if self.eos_stop is not None:
+            d = sorted(self.dirty)
+            take = d[:q]
+            return len(take), (take[-1] if take else -1), len(take) == len(d), False
+        if q == 64:
+            # A 2B call charges both full spans; only the per-block ordinary
+            # calls decide whether anything is sampled.
+            total, sampled = 0, False
+            for start in (self.head, self.head+B):
+                span = self.span(start)
+                total += len(span)
+                sampled = sampled or bool(self._block(start).masks)
+            return total, self.span(self.head+B)[-1], True, sampled
+        total, last, covered, sampled = 0, -1, set(), False
+        for start in (self.head,):
+            span = self.span(start)
+            block = self._block(start)
+            coverage = self._coverage(start, block)
+            decision = select_from_coverage(coverage, min(B, q), B,
+                                            sampling_open=bool(block.masks), law=_LAW,
+                                            allow_native=min(B, q) >= B)
+            if decision.native_sample:
+                rows = decision.rows
+                total += len(rows)
+                last = rows[-1]
+                covered.update(rows)
+                sampled = sampled or bool(rows)
+                continue
+            p = decision.sparse
+            total += len(p.dirty) + len(p.cold) + len(p.mask) + len(p.prefix)
+            for part in (p.dirty, p.cold, p.mask, p.prefix):
+                if part and part[-1] > last:
+                    last = part[-1]
+                covered.update(part)
+            covered.update(coverage.rank[:len(p.mask)])
+            if block.masks and not p.drain_only:
+                sampled = sampled or bool(p.cold) or bool(p.mask) or bool(p.prefix)
+        required = (self.dirty & set(self.span(self.head))) | (set(self.span(self.head)) - self.backend.bank.initialized)
+        return total, last, required <= covered, sampled
+
+    def _quote_stats(self, q):
+        """O(1) quote for one legal offer, from counts only.
+
+        Mirrors ``ordinary_from_coverage`` on the same admitted block:
+        ``rows = dirty[:q] + cold[:room] + mask[:room-len(prefix)] + prefix``,
+        with the archived Law(1,8) cap on the clean prefix and the cold debt
+        visited only through ``rank`` (masks minus dirty, ascending).
+        ``last_row`` is the block end because every row of an offer <= B lies
+        inside the head span; Q64 charges both full spans and is TAIL.
+        """
+        span = self.span(self.head)
+        if self.eos_stop is not None:
+            d = sorted(self.dirty)[:q]
+            return len(d), (d[-1] if d else -1), len(d) == len(self.dirty), False
+        block = self._block(self.head)
+        coverage = self._coverage(self.head, block)
+        if q == 64:
+            tail = self.span(self.head + B)
+            return (len(span) + len(tail), tail[-1], True,
+                    bool(block.masks or self._block(self.head + B).masks))
+        if q >= B and block.masks:
+            # The native branch pays the whole admitted span and samples it.
+            return len(coverage.rows), span[-1], True, bool(block.masks)
+        d = min(q, len(coverage.dirty))
+        room = q - d
+        if not block.masks or room <= 0:
+            return d, span[-1], d == len(coverage.dirty), False
+        cap = (min(room, B) * _LAW.num) // _LAW.den
+        n_prefix = min(len(coverage.prefix), cap, room - 1)
+        n_mask = min(len(coverage.mask_sorted), room - n_prefix)
+        required_ok = d == len(coverage.dirty)
+        if coverage.missing:
+            required_ok = (required_ok and n_mask > 0
+                           and max(coverage.missing) <= coverage.rank[n_mask - 1])
+        return d + n_mask + n_prefix, span[-1], required_ok, (n_mask + n_prefix) > 0
+
     def _retire(self):
         retired = []
         while self.eos_stop is None and not self.done:
