@@ -64,3 +64,16 @@ per-wave `positions/slots` pair per group.
 ~10-12 ms/wave (about 10 s on the 942-wave run): 147.3 -> ~137 s, and it is the
 only remaining single item above the noise floor. P2/P3 are now estimated at
 1-3 s each and need paired repeats to confirm.
+
+## Feasibility check (code inspection, 2026-12-09)
+
+`bind()` in `bdlm_serving/runtime/mixedq_srt.py` already receives
+`plan.group_read_slots` (the flat per-group slot concatenation that costs the
+wave) and `[(g.request_index, g.read.positions)]`, and hands both to
+`_bind_layout`. `ForwardBatch.req_to_token_pool` is available at that point, so
+the page-table path can be expressed as: one `(req_pool_idx, start, stop)` per
+group plus the request's `seq_len`, and `_bind_layout` slices
+`req_to_token[req_pool_idx, :stop]` instead of consuming the flat slot list.
+No new plumbing is required to reach the table; the work is inside
+`_bind_layout`'s metadata construction and in keeping the `excluded`
+(dirty/stale) rows out of the sliced view.
