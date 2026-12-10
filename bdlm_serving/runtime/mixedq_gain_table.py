@@ -17,8 +17,14 @@ class GainTable:
             stored_offers = tuple(data["offers"])
             # Tables created before model metadata were exclusively LLaDA.
             stored_model = str(data["model"]) if "model" in data else "llada21"
-        if (stored_model != model or identity != atlas_sha256 or stored_offers != offers
-                or gains.dtype != np.float64 or not gains.flags.c_contiguous
+        if stored_model != model or identity != atlas_sha256:
+            raise ValueError("M2T gain table does not match the frozen atlas")
+        if tuple(stored_offers) != tuple(offers):
+            if not set(offers) <= set(stored_offers):
+                raise ValueError("M2T gain table does not match the frozen atlas")
+            index = [stored_offers.index(q) for q in offers]
+            gains = np.ascontiguousarray(gains[..., index])
+        if (gains.dtype != np.float64 or not gains.flags.c_contiguous
                 or gains.shape != (block_size+1,)*3+(len(offers),)
                 or not np.isfinite(gains).all()):
             raise ValueError("M2T gain table does not match the frozen atlas")

@@ -32,6 +32,9 @@ from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
 B, CAP, WARMUP, MEASURED = 32, 512, 8, 32
 COUNTS = (1, 2, 4, 8, 16, 32, 64, 128, 256)
 OFFERS = (4, 8, 16, B, 2*B)
+# B2 (64-row, two-block) budget can be disabled for A/B measurements.
+if __import__("os").environ.get("MIXEDQ_DISABLE_64") == "1":
+    OFFERS = tuple(q for q in OFFERS if q != 2*B)
 TAIL, CLOSING = 1, 2
 # A closing wave outside the closing TimeDB's measured n band is priced with the
 # ordinary phase estimate instead of falling through to the safe minimum rows.
