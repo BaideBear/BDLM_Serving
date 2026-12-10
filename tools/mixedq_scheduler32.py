@@ -40,8 +40,9 @@ DISABLE_64 = __import__("os").environ.get("MIXEDQ_DISABLE_64") == "1"
 def _zero_offer(batch, offer):
     """Remove one offer from an already-packed menu without changing its layout."""
     import numpy as _np
-    records = _np.frombuffer(batch.rows, dtype=_DTYPE).reshape(batch.n, _LANES)
-    lanes = _np.frombuffer(batch.offers, dtype=_np.uint8).reshape(batch.n, _LANES)
+    from bdlm_serving.runtime.mixedq_native_planner import _DTYPE as _dtype, _LANES as _lanes
+    records = _np.frombuffer(batch.rows, dtype=_dtype).reshape(batch.n, _lanes)
+    lanes = _np.frombuffer(batch.offers, dtype=_np.uint8).reshape(batch.n, _lanes)
     records["rows"][lanes == offer] = 0
 TAIL, CLOSING = 1, 2
 # A closing wave outside the closing TimeDB's measured n band is priced with the
