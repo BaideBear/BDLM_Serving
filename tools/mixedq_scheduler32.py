@@ -43,7 +43,10 @@ def _zero_offer(batch, offer):
     from bdlm_serving.runtime.mixedq_native_planner import _DTYPE as _dtype, _LANES as _lanes
     records = _np.frombuffer(batch.rows, dtype=_dtype).reshape(batch.n, _lanes)
     lanes = _np.frombuffer(batch.offers, dtype=_np.uint8).reshape(batch.n, _lanes)
-    records["rows"][lanes == offer] = 0
+    mask = lanes == offer
+    records["rows"][mask] = 0
+    if "gain" in records.dtype.names:
+        records["gain"][mask] = 0.0
 TAIL, CLOSING = 1, 2
 # A closing wave outside the closing TimeDB's measured n band is priced with the
 # ordinary phase estimate instead of falling through to the safe minimum rows.
