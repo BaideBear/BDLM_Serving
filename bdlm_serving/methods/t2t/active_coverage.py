@@ -8,7 +8,9 @@ from dataclasses import dataclass
 import os
 from typing import Optional
 
-from .budget_family import Law, Plan, choose, ranked_mask_and_prefix, ranked_prefix_count
+from .budget_family import (
+    Law, Plan, choose, first_right_refresh, ranked_mask_and_prefix, ranked_prefix_count,
+)
 
 _FAST_VALIDATE = os.environ.get("SDAR_FAST_VALIDATE") == "1"
 
@@ -101,14 +103,16 @@ class Coverage:
     sorted_dirty: tuple = ()
     sorted_cold: tuple = ()
     mask_sorted: tuple = ()
+    right_refresh: Optional[int] = None
 
 
-def prepare_coverage(blocks, b, *, frontier_width, separate_first_visits):
+def prepare_coverage(blocks, b, *, frontier_width, separate_first_visits, refresh_right=False):
     """Set unions and sorts that do not depend on the Q offer.
 
     The allocator quotes several offers against the same blocks; only
     ``select_active_rows`` depends on q, so this runs once per wave instead of
-    once per offer.
+    once per offer.  ``refresh_right`` is the opt-in small-Q experiment: the
+    returned coverage remembers one clean right-of-first-MASK row.
     """
     from .unified_rows import Block
     blocks = tuple(blocks)
@@ -121,14 +125,18 @@ def prepare_coverage(blocks, b, *, frontier_width, separate_first_visits):
     masks = set().union(*(x.masks for x in blocks))
     missing = set().union(*(set(s)-x.resident for x, s in zip(blocks, spans)))
     prefix, rank = [], []
+    right = None
     for x in blocks:
         anchor = min(x.masks, default=x.start)
-        prefix.extend(sorted((i for i in x.resident-x.dirty if i < anchor), reverse=True))
+        clean = x.resident-x.dirty
+        prefix.extend(sorted((i for i in clean if i < anchor), reverse=True))
         if frontier_width:
             end = anchor+frontier_width
             rank.extend(sorted(x.masks-dirty, key=lambda i: (i >= end, i >= end and i in x.resident, i)))
         else:
             rank.extend(sorted(x.masks-dirty))
+        if refresh_right and len(blocks) == 1 and len(rank) > 1:
+            right = first_right_refresh(anchor, x.start+x.size, clean, x.masks)
     rows = tuple(i for span in spans for i in span)
     slots = tuple(prefix)
     cold_set = frozenset(missing-dirty if separate_first_visits else ())
@@ -140,7 +148,7 @@ def prepare_coverage(blocks, b, *, frontier_width, separate_first_visits):
             raise ValueError("Invalid row roles or row outside the admitted spans")
     return Coverage(tuple(spans), frozenset(dirty), frozenset(masks), frozenset(missing),
                     tuple(cold_set), slots, tuple(rank), rows, slots, cold_set,
-                    tuple(sorted(dirty)), tuple(sorted(cold_set)), tuple(sorted(masks-dirty)))
+                    tuple(sorted(dirty)), tuple(sorted(cold_set)), tuple(sorted(masks-dirty)), right)
 
 
 def choose_from_coverage(coverage, q, b, *, law=Law()):
@@ -197,6 +205,15 @@ def ordinary_from_coverage(coverage, q, b, *, sampling_open, law, separate_first
         sampled = cold if cold and separate_first_visits else decision.rows
         return OrdinaryCall(decision.rows, sampled, tuple(sorted(dirty)), (), True)
     p = decision.sparse
+    # A right refresh replaces one already-selected MASK.  Cold debt is a
+    # separate role; do not silently drop it when an adapter enables this path.
+    right = (coverage.right_refresh
+             if q < b and len(p.mask) > 1 and not p.cold else None)
+    if right is not None:
+        selected = coverage.rank[:len(p.mask)-1]
+        rows = tuple(sorted((*p.dirty, *p.prefix, *selected, right)))
+        sampled = (*p.dirty, *p.prefix, *selected) if resample_paid else (*selected, *p.prefix)
+        return OrdinaryCall(rows, tuple(sorted(sampled)), p.dirty, p.prefix, False)
     selected = tuple(sorted(rank[:len(p.mask)]))
     rows = tuple(sorted((*p.dirty, *p.cold, *p.prefix, *selected)))
     if not sampling_open or p.drain_only:

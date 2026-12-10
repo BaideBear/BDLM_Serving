@@ -328,6 +328,7 @@ class AtlasRequest:
 class FrozenAtlasRequest(AtlasRequest):
     """Mixed-Q probes/serving: LLaDA physical-row law, SDAR MASK-only sampler."""
     frozen_mixedq = True
+    right_kv_refresh = False
     eos_stop = None
 
     def span(self, start=None):
@@ -380,7 +381,8 @@ class FrozenAtlasRequest(AtlasRequest):
         if hit is not None:
             return hit
         from bdlm_serving.methods.t2t.active_coverage import prepare_coverage
-        coverage = prepare_coverage((block,), B, frontier_width=0, separate_first_visits=False)
+        coverage = prepare_coverage((block,), B, frontier_width=0, separate_first_visits=False,
+                                    refresh_right=self.right_kv_refresh)
         cache[start] = coverage
         return coverage
 
@@ -447,12 +449,17 @@ class FrozenAtlasRequest(AtlasRequest):
                 sampled = sampled or bool(rows)
                 continue
             p = decision.sparse
+            right = (coverage.right_refresh
+                     if q < B and len(p.mask) > 1 and not p.cold else None)
+            selected = coverage.rank[:len(p.mask) - (right is not None)]
             total += len(p.dirty) + len(p.cold) + len(p.mask) + len(p.prefix)
-            for part in (p.dirty, p.cold, p.mask, p.prefix):
+            for part in (p.dirty, p.cold, selected, p.prefix):
                 if part and part[-1] > last:
                     last = part[-1]
                 covered.update(part)
-            covered.update(coverage.rank[:len(p.mask)])
+            if right is not None:
+                covered.add(right)
+                last = max(last, right)
             if block.masks and not p.drain_only:
                 sampled = sampled or bool(p.cold) or bool(p.mask) or bool(p.prefix)
         head_span = self.span_set(self.head)
@@ -502,8 +509,10 @@ class FrozenAtlasRequest(AtlasRequest):
             n_mask = min(len(coverage.mask_sorted), room - n_prefix)
             required_ok = d == len(coverage.dirty)
             if coverage.missing:
-                required_ok = (required_ok and n_mask > 0
-                               and max(coverage.missing) <= coverage.rank[n_mask - 1])
+                n_drawn = n_mask - (q < B and n_mask > 1 and not coverage.sorted_cold
+                                    and coverage.right_refresh is not None)
+                required_ok = (required_ok and n_drawn > 0
+                               and max(coverage.missing) <= coverage.rank[n_drawn - 1])
             out[q] = (d + n_mask + n_prefix, span_end, required_ok, (n_mask + n_prefix) > 0)
         return out
 
@@ -539,8 +548,10 @@ class FrozenAtlasRequest(AtlasRequest):
         n_mask = min(len(coverage.mask_sorted), room - n_prefix)
         required_ok = d == len(coverage.dirty)
         if coverage.missing:
-            required_ok = (required_ok and n_mask > 0
-                           and max(coverage.missing) <= coverage.rank[n_mask - 1])
+            n_drawn = n_mask - (q < B and n_mask > 1 and not coverage.sorted_cold
+                                and coverage.right_refresh is not None)
+            required_ok = (required_ok and n_drawn > 0
+                           and max(coverage.missing) <= coverage.rank[n_drawn - 1])
         return d + n_mask + n_prefix, span[-1], required_ok, (n_mask + n_prefix) > 0
 
     def _retire(self):

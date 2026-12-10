@@ -22,7 +22,13 @@ FAST = environ.get("SCHEDULER_SDAR_FAST") == "1"
 DEBT_AUDIT_EVERY = 64
 
 
-class ServingController(_atlas.FrozenAtlasRequest):
+class _ServingRows(_atlas.FrozenAtlasRequest):
+    # Serving opts into the small-Q right-KV refresh; atlas probes keep the
+    # frozen row policy so their historical receipts remain reproducible.
+    right_kv_refresh = True
+
+
+class ServingController(_ServingRows):
     def menu(self):
         if not self.done and self.eos_stop is not None and self.dirty:
             rows = sorted(self.dirty)[:32]
@@ -124,7 +130,7 @@ class ServingRequest:
             rows = tuple(range(end))
             self.backend.pending = ((rows, self.spec.prompt_ids[:end], frozenset(rows), end), None, True)
         cls = (ServingController if self.resident_eos_drain or environ.get("SDAR_RESIDENT_EOS_DRAIN") == "1"
-               else _atlas.FrozenAtlasRequest)
+               else _ServingRows)
         self.controller = cls(self.backend, self.spec.prompt_ids, cap=self.spec.max_new_tokens,
                               mask_id=self.mask_id, eos_ids=(151645, 151643), special_ids=self.special_ids)
         if self.backend.pending is not None:

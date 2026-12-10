@@ -10,10 +10,12 @@ from typing import NamedTuple
 import torch
 
 from bdlm_serving.methods.t2t.active_coverage import OrdinaryCall
-from bdlm_serving.methods.t2t.budget_family import ranked_mask_and_prefix, ranked_prefix_count
+from bdlm_serving.methods.t2t.budget_family import (
+    first_right_refresh, ranked_mask_and_prefix, ranked_prefix_count,
+)
 from experiments.t2t.serving_slots.ordered_p.llada_combined_request import CombinedRequest
 from experiments.t2t.serving_slots.ordered_p.llada_fixed_request import select_edits
-from experiments.t2t.serving_slots.ordered_p.llada_open32 import B, NONCONVERGENT, Law, Request, ordinary
+from experiments.t2t.serving_slots.ordered_p.llada_open32 import B, NONCONVERGENT, Law, Request
 from experiments.t2t.serving_slots.ordered_p.llada_v5_2b import FixedRequest
 
 from .mixedq_budget_input import InvalidBudgetVector, ReadyBudget
@@ -148,11 +150,50 @@ class _Boundary(Request):
         return super()._project(rows, phase)
 
 
+def _sparse_head_rows(paid, picked, refresh, right):
+    """Rows for one small-Q LLaDA call; ``right`` is a KV-only replacement."""
+    if right is not None and len(picked) > 1:
+        # The replacement is KV-only; keep the original T2T candidates.
+        sampled = tuple(sorted((*picked[:-1], *refresh)))
+        rows = tuple(sorted((*paid, *sampled, right)))
+    else:
+        sampled = tuple(sorted((*picked, *refresh)))
+        rows = tuple(sorted((*paid, *sampled))) if sampled else paid
+    return rows, sampled
+
+
+def _ordinary_head_choice(q, head, law):
+    """Small-Q LLaDA plan with an optional right-of-first-MASK KV refresh.
+
+    The refresh consumes one already-selected MASK slot, never an extra Q.
+    ``q == B`` keeps the original full-span path.
+    """
+    dirty = tuple(sorted(head.dirty))
+    if q == B and head.masks:
+        span = tuple(range(head.start, head.start+head.size))
+        return OrdinaryCall(span, span, dirty, (), True)
+    paid = dirty[:q]
+    room = q-len(paid)
+    if not room or not head.masks:
+        return OrdinaryCall(paid, (), paid, (), False)
+    masks = tuple(sorted(head.masks-head.dirty))
+    anchor = min(head.masks)
+    clean = head.resident-head.dirty
+    prefix = tuple(sorted((p for p in clean if p < anchor), reverse=True))
+    picked, refresh = ranked_mask_and_prefix(room, B, masks, prefix, True, law)
+    right = (first_right_refresh(anchor, head.start+head.size, clean, head.masks)
+             if len(picked) > 1 else None)
+    rows, sampled = _sparse_head_rows(paid, picked, refresh, right)
+    return OrdinaryCall(rows, sampled, paid, refresh, False)
+
+
 class _Controller(CombinedRequest, _Boundary):
-    pass
+    _ordinary_head = staticmethod(_ordinary_head_choice)
 
 
 class _ReuseSelectedChoice(FixedRequest):
+    _ordinary_head = staticmethod(_ordinary_head_choice)
+
     def _step(self, grant):
         # PaidEOSRequest still wraps this method and checks the new EOS prefix.
         payment = self.backend
@@ -180,24 +221,6 @@ class _ReuseChoiceController(CombinedRequest, _ReuseSelectedChoice, _Boundary):
             # copied controller can preview it, but only payment changes the real ledger.
             backend.selected_choice = None, _JointChoice(rows, sampled, kw["head_rows"], kw["tail_rows"])
         return super()._call(rows, sampled, phase, **kw)
-
-
-def _ordinary_head_choice(q, head, law):
-    dirty = tuple(sorted(head.dirty))
-    if q == B and head.masks:
-        span = tuple(range(head.start, head.start+head.size))
-        return OrdinaryCall(span, span, dirty, (), True)
-    paid = dirty[:q]
-    room = q-len(paid)
-    if not room or not head.masks:
-        return OrdinaryCall(paid, (), paid, (), False)
-    masks = tuple(sorted(head.masks-head.dirty))
-    anchor = min(head.masks)
-    prefix = tuple(sorted((p for p in head.resident-head.dirty if p < anchor), reverse=True))
-    picked, refresh = ranked_mask_and_prefix(room, B, masks, prefix, True, law)
-    sampled = tuple(sorted((*picked, *refresh)))
-    rows = tuple(sorted((*paid, *sampled))) if sampled else paid
-    return OrdinaryCall(rows, sampled, paid, refresh, False)
 
 
 class _Capture:
@@ -540,7 +563,10 @@ class FrozenState:
         span = tuple(range(head.start, head.start+head.size))
         masks = tuple(sorted(head.masks-head.dirty))
         anchor = min(head.masks, default=head.start)
-        prefix = tuple(sorted((p for p in head.resident-head.dirty if p < anchor), reverse=True))
+        clean = head.resident-head.dirty
+        prefix = tuple(sorted((p for p in clean if p < anchor), reverse=True))
+        right = (first_right_refresh(anchor, head.start+head.size, clean, head.masks)
+                 if len(masks) > 1 and any(len(dirty)+1 < q < B for q in offers) else None)
         for q in offers:
             if q == 2*B:
                 # Delegate the dense joint's one-shot resample to the frozen controller.
@@ -553,12 +579,12 @@ class FrozenState:
             else:
                 paid = dirty[:q]
                 room = q-len(paid)
-                sampled = ()
                 if room and head.masks:
                     mask, refresh = ranked_mask_and_prefix(room, B, masks, prefix, True, ctrl.law)
-                    sampled = tuple(sorted((*mask, *refresh)))
-                rows = tuple(sorted((*paid, *sampled))) if sampled else paid
-                quoted[q] = BudgetQuote(rows, sampled, "ordinary", revision)
+                    rows, sampled = _sparse_head_rows(paid, mask, refresh, right)
+                    quoted[q] = BudgetQuote(rows, sampled, "ordinary", revision)
+                else:
+                    quoted[q] = BudgetQuote(paid, (), "ordinary", revision)
         return quoted
 
     def _validate_usage_state(self):
@@ -716,8 +742,9 @@ class FrozenState:
                 if self.reuse_ordinary_choice:
                     self._validate_usage_state()
                     call = _ordinary_head_choice(q, head, self.ctrl.law)
-                    if self.audit_prewrite_head and call != ordinary(q, self.ctrl.block(self.head), self.ctrl.law):
-                        raise RuntimeError("prepared ordinary choice differs from the frozen selector")
+                    if self.audit_prewrite_head and call != self.ctrl._ordinary_head(
+                            q, self.ctrl.block(self.head), self.ctrl.law):
+                        raise RuntimeError("prepared ordinary choice differs from the live selector")
                     capture.selected_choice = head, call
                 else:
                     call = self.quote_budgets((q,), head=head)[q]
