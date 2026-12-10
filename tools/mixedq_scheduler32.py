@@ -883,7 +883,16 @@ def workload(corpus, checkpoint, seed, cohort="frozen90"):
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
     if tokenizer.eos_token_id != 156892 or tokenizer.convert_tokens_to_ids("<|mask|>") != 156895:
         raise ValueError("tokenizer no longer matches the registered LLaDA decoder")
-    tasks = list(load_tasks(corpus, cohort).values())
+    tasks = None
+    try:
+        raw = json.loads(open(corpus).read())
+    except (OSError, ValueError):
+        raw = None
+    if isinstance(raw, dict) and isinstance(raw.get("samples"), list):
+        # Dataset-agnostic serving manifest: every sample carries its full prompt.
+        tasks = [{"index": i, "prompt": s["prompt"]} for i, s in enumerate(raw["samples"])]
+    if tasks is None:
+        tasks = list(load_tasks(corpus, cohort).values())
     Random(seed).shuffle(tasks)
     prompts = [(task["index"], tuple(tokenizer.apply_chat_template(
         [{"role": "user", "content": task["prompt"]}], tokenize=True, add_generation_prompt=True)))
@@ -1901,7 +1910,7 @@ def main():
         parser.add_argument(f"--{flag}", type=Path, required=True)
     parser.add_argument("--count", type=int, choices=COUNTS, required=True)
     parser.add_argument("--seed", type=int, default=20261203)
-    parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="frozen90")
+    parser.add_argument("--cohort", choices=("frozen90", "extension90", "sharegpt"), default="frozen90")
     parser.add_argument("--phase-replay", type=Path,
                         help="reproduce a sealed FIFO run and time isolated waves; excludes any probe time from output")
     parser.add_argument("--phase-probe-manifest", type=Path,
