@@ -940,9 +940,15 @@ def compare_gc(defer_gen2, freeze_startup=False):
         receipt.update(startup_freeze_ms=elapsed(start), startup_frozen_objects=gc.get_freeze_count())
     if defer_gen2:
         gc.set_threshold(thresholds[0], thresholds[1], 2**31-1)
+    gc_off = os.environ.get("SCHEDULER_GC_OFF") == "1"
+    if gc_off:
+        gc.collect(2)
+        gc.disable()
     try:
         yield receipt
     finally:
+        if gc_off:
+            gc.enable()
         gc.set_threshold(*thresholds)
         if freeze_startup:
             # The isolated single-arm process exits after this benchmark. No
