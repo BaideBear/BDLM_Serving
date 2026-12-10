@@ -32,9 +32,9 @@ from bdlm_serving.runtime.mixedq_timedb import TimeDB, fingerprint
 B, CAP, WARMUP, MEASURED = 32, 512, 8, 32
 COUNTS = (1, 2, 4, 8, 16, 32, 64, 128, 256)
 OFFERS = (4, 8, 16, B, 2*B)
-# B2 (64-row, two-block) budget can be disabled for A/B measurements.
-if __import__("os").environ.get("MIXEDQ_DISABLE_64") == "1":
-    OFFERS = tuple(q for q in OFFERS if q != 2*B)
+# The 64-row (two-block) budget can be masked out for A/B measurements while
+# keeping the native 5-lane menu layout intact.
+DISABLE_64 = __import__("os").environ.get("MIXEDQ_DISABLE_64") == "1"
 TAIL, CLOSING = 1, 2
 # A closing wave outside the closing TimeDB's measured n band is priced with the
 # ordinary phase estimate instead of falling through to the safe minimum rows.
@@ -2329,7 +2329,8 @@ def main():
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
     atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
     gain_table = (GainTable(args.paired_gain_table, atlas_sha256=sha256(atlas_bytes).hexdigest(),
-                            block_size=B, offers=OFFERS) if args.paired_gain_table else None)
+                            block_size=B, offers=OFFERS,
+                            mask_offers=((2*B,) if DISABLE_64 else ())) if args.paired_gain_table else None)
     db = TimeDB(json.loads(db_bytes))
     if args.row_cap_sweep and max(args.row_cap_sweep) >= db.config["runtime_row_limit"]:
         parser.error("sweep targets must be below the runtime physical row limit")
