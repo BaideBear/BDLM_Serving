@@ -125,3 +125,10 @@ LLaDA 的 FOCUS 对照协议见 [`focus/PROTOCOL.md`](focus/PROTOCOL.md)。
 集群路径（n164）：`.../runtime/sharegpt-retest-1209/runs/retest/sdar-bs*/sdar-gsm/receipt.json`、
 `.../retest/llada-sg-bs*/b*/n*/*tuned*/summary.json`。
 FOCUS（n33）：`/home/gs/.local/share/focus-sharegpt-20261208/runs/{sdar/bs*,bs*}/summary.json`。
+
+## 8. 可视化附件
+
+[`report-20261210.html`](report-20261210.html) 是 2026-12-10 报告页的存档快照（含
+`#sharegpt-final-1210` 章节与四张线图）。它是从原始报告目录整文件复制的，文中少量相对链接
+（`results.csv`、`sharegpt/RESULTS.md` 等）指向仓库外的数据目录；若链接失效，以本目录的
+[`results.json`](results.json) 与上文表格为准。
