@@ -6,6 +6,7 @@
 
 | 要查什么 | 入口 |
 |---|---|
+| **ShareGPT 主结果与主配置（2026-12-10）** | [两模型 9 档吞吐、执行配置与 FOCUS 对照](release/sharegpt_main_20261210/README.md) · [SGLangFOCUS 测试协议](release/sharegpt_main_20261210/focus/PROTOCOL.md) |
 | **固定算法与正式分数** | [算法细节](experiments/t2t/serving_slots/ordered_p/fixed-request-v1.md) · [调用示例](docs/single-request.md) · [十档固定预算各 90 题：质量、TPF、token efficiency 与基线](experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/README.md) |
 | **为什么选这版算法** | [消融图解（下载后离线打开）](docs/ablations/request-ablation-brief.html) · [完整消融](docs/ablations/README.md) · [机读数表：全 90、原 30、新 60](docs/ablations/core-metrics.csv) |
 | **预测下一步的预算收益** | [180 题 Q–M2T 曲线图册（下载后离线打开）](docs/ablations/first-step-response/tpf-response-180.html) · [复算与数据口径](docs/ablations/first-step-response/atlas180.md) · [采样与验收](docs/request-tpf-review-checklist.md) |

@@ -14,7 +14,9 @@ for bs in "$@"; do
   rm -rf "$lane"
   "$holder" start "$gpu" >/dev/null 2>&1 || true
   sleep 15
-  export LLADA_GSM_OUTPUT=$lane LLADA_GSM_MIXEDQ_SHADOW=1 MIXEDQ_SPEED_REQUEST_COUNT=1024 MIXEDQ_HEADROOM_ARM=include_zero
+  # Small batches follow the SDAR rule: measure 256 requests, not the full queue.
+  if [ "$bs" -lt 16 ]; then REQ=256; else REQ=1024; fi
+  export LLADA_GSM_OUTPUT=$lane LLADA_GSM_MIXEDQ_SHADOW=1 MIXEDQ_SPEED_REQUEST_COUNT=$REQ MIXEDQ_HEADROOM_ARM=include_zero
   export SCHEDULER_ACCEPT_CHECKOUT_DIFF_SHA256=dbc9f56e5796e910271d1b8e6eef0bc6fd91ab1777019c968ba082bdb5722d1d
   export SCHEDULER_GC_OFF=1 SDAR_FAST_VALIDATE=1
   export SCHEDULER_COHORT=sharegpt WORKLOAD_CORPUS=/data1/project_data/gx-erqw-20261123/runtime/sharegpt-serving-v1/input/manifest.json
