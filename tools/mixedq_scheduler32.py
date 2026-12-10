@@ -35,6 +35,14 @@ OFFERS = (4, 8, 16, B, 2*B)
 # The 64-row (two-block) budget can be masked out for A/B measurements while
 # keeping the native 5-lane menu layout intact.
 DISABLE_64 = __import__("os").environ.get("MIXEDQ_DISABLE_64") == "1"
+
+
+def _zero_offer(batch, offer):
+    """Remove one offer from an already-packed menu without changing its layout."""
+    import numpy as _np
+    records = _np.frombuffer(batch.rows, dtype=_DTYPE).reshape(batch.n, _LANES)
+    lanes = _np.frombuffer(batch.offers, dtype=_np.uint8).reshape(batch.n, _LANES)
+    records["rows"][lanes == offer] = 0
 TAIL, CLOSING = 1, 2
 # A closing wave outside the closing TimeDB's measured n band is priced with the
 # ordinary phase estimate instead of falling through to the safe minimum rows.
@@ -353,6 +361,9 @@ class BudgetPolicy:
                 tail = any(row >= state.head+B for row in call.rows)
                 closes = settles_head(state, head, call)
             flags = (TAIL if tail else 0) | (CLOSING if closes else 0)
+            if DISABLE_64 and q == 2*B:
+                quoted[q] = 0, False, flags
+                continue
             quoted[q] = rows, sampled, flags
         default_q = B if B in quoted else 2*B
         if default_q not in quoted:
@@ -475,6 +486,10 @@ class BudgetPolicy:
                 bucket = 0 if terminal else 1 if reference[6] in ("resident", "spawn") else 2
                 fallback_ns[bucket] += perf_counter_ns() - fallback_start
                 fallback_counts[bucket] += 1
+        if DISABLE_64:
+            _zero_offer(batch, 2*B)
+            if checked is not None:
+                _zero_offer(checked, 2*B)
         if checked is not None and (batch.rows != checked.rows or batch.offers != checked.offers):
             raise RuntimeError("numeric offers, rows, gains or phase differ from the frozen menu")
         quote_profile = (dict(numeric_quote_split=dict(
@@ -2329,8 +2344,7 @@ def main():
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
     atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
     gain_table = (GainTable(args.paired_gain_table, atlas_sha256=sha256(atlas_bytes).hexdigest(),
-                            block_size=B, offers=OFFERS,
-                            mask_offers=((2*B,) if DISABLE_64 else ())) if args.paired_gain_table else None)
+                            block_size=B, offers=OFFERS) if args.paired_gain_table else None)
     db = TimeDB(json.loads(db_bytes))
     if args.row_cap_sweep and max(args.row_cap_sweep) >= db.config["runtime_row_limit"]:
         parser.error("sweep targets must be below the runtime physical row limit")
