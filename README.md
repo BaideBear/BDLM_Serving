@@ -6,6 +6,7 @@
 
 | 要查什么 | 入口 |
 |---|---|
+| **2026-12-11 最终算法、质量与 TPF 重采样** | [算法差异（2B h=0 / SDAR 关 2B）、四数据集五档质量、180×3 与 180×2 TPF](docs/final-results-20261211.md) |
 | **ShareGPT 主结果与主配置（2026-12-10）** | [两模型 9 档吞吐、执行配置与 FOCUS 对照](release/sharegpt_main_20261210/README.md) · [SGLangFOCUS 测试协议](release/sharegpt_main_20261210/focus/PROTOCOL.md) |
 | **固定算法与正式分数** | [算法细节](experiments/t2t/serving_slots/ordered_p/fixed-request-v1.md) · [调用示例](docs/single-request.md) · [十档固定预算各 90 题：质量、TPF、token efficiency 与基线](experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/README.md) |
 | **为什么选这版算法** | [消融图解（下载后离线打开）](docs/ablations/request-ablation-brief.html) · [完整消融](docs/ablations/README.md) · [机读数表：全 90、原 30、新 60](docs/ablations/core-metrics.csv) |
@@ -13,7 +14,42 @@
 | **历史方案与研究交接** | [T2T 实验总目录](experiments/t2t/README.md) · [Live Profile v1](docs/live-profile-v1.md) · [共识、实验路线与资源说明](docs/research-handoff.md) |
 | **SGLang 真实推理架构（开发分支）** | [接入范围、H800 attention 后端实测与未完成项](docs/mixedq/README.md) · [完整实施计划](docs/mixedq/plan-2026-12-01.md) |
 
-固定版 90 题分数是整请求成绩：每题从头到尾使用单一预算，TPF 的分子为最终交付 token。180 题图册是在同一状态下试不同预算，主指标是**当轮 MASK→token（M2T）**，不是最终交付量，也不是墙钟速度。图册以 FlowBlock W2 门控决定何时扫描 `2B`；它不替换固定版历史的 `2B` 准入或成绩。已有的[切档试验与历史交付曲线](docs/ablations/first-step-response/README.md)另列。
+## 2026-12-11 定稿摘要
+
+**算法差异（相对上一版）：** q<B 不变；LLaDA 的 2B 改为 **h=0**（头部剩余 MASK=0 才允许联合，
+不再按 FlowBlock 80% 提前开块）；**SDAR 关闭 2B**，固定 q32。完整说明、证据与实现位置见
+[最终算法、质量与 TPF 重采样归档](docs/final-results-20261211.md)。
+
+**质量（BS64，cap 512，首遍评分；LLaDA Q64 为 2B h=0）：**
+
+| 模型 | 数据集 | Q=4 | Q=8 | Q=16 | Q=32 | Q=64(2B h=0) |
+|---|---|---:|---:|---:|---:|---:|
+| LLaDA | GSM8K /1319 | 1172 | 1174 | 1173 | 1187 | **1200** |
+| LLaDA | HumanEval /164 | 127 | 130 | 124 | 126 | **132** |
+| LLaDA | MBPP /500 | 312 | 319 | 310 | 294 | **321** |
+| LLaDA | IFEval strict /541 | 412 | 422 | 426 | 414 | **417** |
+| SDAR | GSM8K /1319 | 1183 | 1177 | 1162 | 1174 | 不启用 |
+| SDAR | HumanEval /164 | 123 | 118 | 122 | 123 | 不启用 |
+| SDAR | MBPP /500 | 271 | 261 | 258 | 243 | 不启用 |
+| SDAR | IFEval strict /541 | 304 | 296 | 300 | 291 | 不启用 |
+
+2B 消融（LLaDA，HumanEval）：q32 126 / 无闸门 114 / h=8 120 / h=4 121 / **h=0 132**；
+SDAR：q32 123 / 无闸门 111 / h=8、h=4 均 111 / h=0 115。
+
+**TPF 重采样（180 题；FlowBlock 母路径改为 h=0；SDAR 只采 native+uniform）：**
+
+| 模型 | 路径 | frozen90 TPF | 旧图册 |
+|---|---|---:|---:|
+| LLaDA | native | 4.929 | 5.685 |
+| LLaDA | FlowBlock W2 (h=0) | 6.396 | 9.651 |
+| Gemma | native | 26.799 | 25.510 |
+| Gemma | FlowBlock W2 (h=0) | 26.976 | 25.441 |
+| SDAR | native | 5.264 | — |
+| SDAR | uniform | 3.202 | — |
+
+覆盖：LLaDA 540/540、Gemma 540/540、SDAR 360/360；状态-档位样本 126,183 + 55,946。
+
+固定版 90 题分数是整请求成绩：每题从头到尾使用单一预算，TPF 的分子为最终交付 token。180 题图册是在同一状态下试不同预算，主指标是**当轮 MASK→token（M2T）**，不是最终交付量，也不是墙钟速度。图册的 `2B` 准入由 FlowBlock 门控决定；2026-12-11 重采样已把该门控改为 h=0（见上），旧图册数值仅作历史对照。它不替换固定版历史的 `2B` 准入或成绩。已有的[切档试验与历史交付曲线](docs/ablations/first-step-response/README.md)另列。
 
 ## 历史 30 题对照
 
