@@ -133,6 +133,8 @@ class ServingRequest:
                else _ServingRows)
         self.controller = cls(self.backend, self.spec.prompt_ids, cap=self.spec.max_new_tokens,
                               mask_id=self.mask_id, eos_ids=(151645, 151643), special_ids=self.special_ids)
+        self.controller.allow_new_joint = environ.get("SDAR_SINGLE_BLOCK") != "1"
+        self.controller.right_kv_refresh = environ.get("SDAR_RIGHT_KV_REFRESH", "1") == "1"
         if self.backend.pending is not None:
             raise RuntimeError("paid prefill was not consumed")
 

@@ -56,20 +56,23 @@ def phase_metrics(result: Mapping[str, Any], *, t2t: int | None = None) -> dict[
     }
 
 
-def combine_phases(warmup: Mapping[str, Any], measurement: Mapping[str, Any],
+def combine_phases(warmup: Mapping[str, Any] | None, measurement: Mapping[str, Any],
                    *, warmup_t2t: int | None = None,
                    measurement_t2t: int | None = None) -> dict[str, Any]:
-    warm = phase_metrics(warmup, t2t=warmup_t2t)
+    totals = ("completed_requests", "wall_seconds", "decoder_forwards",
+              "decoder_q", "decoder_m2t", "decoder_request_participations",
+              "delivered_non_special", "truncations")
     measured = phase_metrics(measurement, t2t=measurement_t2t)
+    if warmup is None:
+        warm = {key: None for key in measured}
+        warm.update(dict.fromkeys(totals, 0))
+        warm.update(decoder_t2t=0, t2t_status="no warmup", occupancy={})
+    else:
+        warm = phase_metrics(warmup, t2t=warmup_t2t)
     combined = {
         "warmup": warm,
         "measurement": measured,
-        "total": {
-            key: warm[key] + measured[key]
-            for key in ("completed_requests", "wall_seconds", "decoder_forwards",
-                        "decoder_q", "decoder_m2t", "decoder_request_participations",
-                        "delivered_non_special", "truncations")
-        },
+        "total": {key: warm[key] + measured[key] for key in totals},
     }
     if warm["decoder_t2t"] is not None and measured["decoder_t2t"] is not None:
         combined["total"]["decoder_t2t"] = warm["decoder_t2t"] + measured["decoder_t2t"]

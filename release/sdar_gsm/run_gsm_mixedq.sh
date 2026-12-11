@@ -19,6 +19,11 @@ export PATH="$runtime/venv/bin:$CUDA_HOME/bin:$deps/bin:$PATH"
 export PYTHONPATH="$src:$workload_dir:$model:$checkout/python:$deps/lib/python3.12/site-packages"
 export SGLANG_EXTERNAL_MODEL_PACKAGE=mixedq_sdar_models
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+export SDAR_SINGLE_BLOCK="${SDAR_SINGLE_BLOCK:-1}"
+export SDAR_RIGHT_KV_REFRESH="${SDAR_RIGHT_KV_REFRESH:-0}"
+export SDAR_GC_OFF="${SDAR_GC_OFF:-1}" SDAR_FAST_VALIDATE="${SDAR_FAST_VALIDATE:-1}"
+export SCHEDULER_SDAR_FAST="${SCHEDULER_SDAR_FAST:-1}" SCHEDULER_SDAR_BATCH_SAMPLE="${SCHEDULER_SDAR_BATCH_SAMPLE:-1}"
+export SDAR_LAZY_QUOTE="${SDAR_LAZY_QUOTE:-1}" SDAR_PLAN_DP="${SDAR_PLAN_DP:-0}"
 unset CXX LD_LIBRARY_PATH
 args=(--workload "$workload" --checkpoint "$root/models/SDAR-8B-Chat-b32"
       --checkout "$checkout" --batch "$bs" --cap 512
@@ -32,6 +37,9 @@ args=(--workload "$workload" --checkpoint "$root/models/SDAR-8B-Chat-b32"
     echo "this round pins SDAR Mixed-Q headroom at 0% (soft Q budget retained)" >&2
     exit 2
 }
+if [[ -n ${MIXEDQ_WARMUP_COUNT:-} ]]; then
+    args+=(--warmup-count "$MIXEDQ_WARMUP_COUNT")
+fi
 if [[ ${SDAR_ALLOW_CAPACITY_OVERFLOW:-0} == 1 ]]; then
     args+=(--allow-capacity-overflow)
 fi

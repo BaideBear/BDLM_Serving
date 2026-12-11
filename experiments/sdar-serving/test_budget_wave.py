@@ -96,3 +96,23 @@ def test_eos_resident_writeback_keeps_original_rows_and_price(monkeypatch):
     assert (default.rows, default.flags) == (32, budget.TAIL)
     assert state.select(64).rows == tuple(sorted(c.dirty)[:32])
     assert not state.select(64).sampled
+
+
+def test_single_block_serving_blocks_joint_sampling_but_pays_resident_eos_debt(monkeypatch):
+    monkeypatch.setenv("SDAR_SINGLE_BLOCK", "1")
+    monkeypatch.setenv("SDAR_RIGHT_KV_REFRESH", "0")
+    state = Driver(resident_eos_drain=True).live[0].state
+    ctrl = state.controller
+    ctrl.gate = dict(head=32, complete=True, fired=True)
+    assert not ctrl.right_kv_refresh
+    assert tuple(ctrl.menu()) == (4, 8, 16, 32)
+
+    ctrl.opened.add(64)
+    ctrl.ids[32] = ctrl.primary_eos_id
+    ctrl.eos_stop = 33
+    ctrl.dirty.update((32, 64))
+    ctrl.backend.bank.initialized.update(ctrl.dirty)
+    actions, default, quotes = budget.menu_for(state, Gains())
+    assert actions == [default] and list(quotes) == [64]
+    assert (default.rows, default.gain, default.flags) == (2, 0., budget.TAIL | budget.DRAIN)
+    assert quotes[64].rows == (32, 64) and not quotes[64].sampled

@@ -55,6 +55,7 @@ def digest(value):
 
 class AtlasRequest:
     frozen_mixedq = False
+    allow_new_joint = True
 
     def __init__(self, backend, prompt, *, cap, mask_id, eos_ids, special_ids=()):
         if (not prompt or mask_id in prompt or cap < 1 or not eos_ids
@@ -111,6 +112,8 @@ class AtlasRequest:
     def _compute_menu(self):
         if self.done:
             return []
+        if not self.allow_new_joint:
+            return list(MENU)
         successor = self.head + B
         room = successor + B <= self.end
         resident = successor in self.opened

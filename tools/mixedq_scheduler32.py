@@ -2064,6 +2064,8 @@ def main():
                         help="measure consecutive 32-wave blocks with normal GC in the MoE quality comparison")
     parser.add_argument("--fixed-request-count", type=int,
                         help="warm the model separately, then measure a finite FIFO through completion")
+    parser.add_argument("--fixed-warmup-requests", type=int,
+                        help="warmup requests before a fixed FIFO (default max(256, 2*BS))")
     parser.add_argument("--reverse-quality-order", action="store_true",
                         help="run the tuned arm before the default arm in the MoE quality comparison")
     parser.add_argument("--decoder-moe-arm", choices=DECODER_MOE_ORDER[:2],
@@ -2157,6 +2159,9 @@ def main():
             or args.complete_first_cycle or args.audit_tail_delivery or args.row_cap_sweep
             or args.profile_host or args.mixed_prefill_probe_rounds or args.same_state_replay_rounds):
         parser.error("fixed request throughput requires the isolated tuned arm and compact FIFO traces")
+    if args.fixed_warmup_requests is not None and (
+            args.fixed_request_count is None or args.fixed_warmup_requests < 0):
+        parser.error("fixed warmup requires a finite FIFO and a nonnegative request count")
     if args.early_spawn_row_target is not None and (not args.paired_early_spawn or args.early_spawn_row_target < 1):
         parser.error("a positive shared target requires the early-spawn comparison")
     priced_runtime_pair = args.use_price_solver and (
@@ -2674,14 +2679,18 @@ def main():
                                              tune_prefill_moe=args.tune_prefill_moe)
                 if args.fixed_request_count is not None:
                     run_options["warmup_policy"] = None
-                    warm_count = max(256, 2*args.count)
-                    _, warm = run_window(runner, cfg, bind, prompts, special, args.count,
-                                         policy, request_count=warm_count, **run_options)
-                    print(f"fixed-request warmup done: {warm_count} requests in {warm['wall_ms']/1000:.2f}s",
+                    warm_count = (max(256, 2*args.count) if args.fixed_warmup_requests is None
+                                  else args.fixed_warmup_requests)
+                    warm_seconds = 0.0
+                    if warm_count:
+                        _, warm = run_window(runner, cfg, bind, prompts, special, args.count,
+                                             policy, request_count=warm_count, **run_options)
+                        warm_seconds = warm["wall_ms"] / 1000
+                    print(f"fixed-request warmup done: {warm_count} requests in {warm_seconds:.2f}s",
                           flush=True)
                     rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                                  policy, request_count=args.fixed_request_count, **run_options)
-                    summary.update(warmup_requests=warm_count, warmup_seconds=warm["wall_ms"]/1000,
+                    summary.update(warmup_requests=warm_count, warmup_seconds=warm_seconds,
                                    queue_sha256=env["queue_sha256"], seed=args.seed, cohort=args.cohort,
                                    model="llada21-mini", method="Mixed-Q")
                 else:

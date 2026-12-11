@@ -1,0 +1,186 @@
+"""Run the released LLaDA FIFO profile or a fixed-budget quality arm."""
+
+from __future__ import annotations
+
+import argparse
+import ctypes
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+
+BATCHES = (1, 2, 4, 8, 16, 32, 64, 128, 256)
+REPO = Path(__file__).resolve().parents[2]
+INPUTS = REPO / "release/inputs/llada21"
+TIMEDB = REPO / "docs/mixedq/timedb"
+ATLAS_INDEX = "22a9306a559178cf854dfbbe96b5f604601190eeb758f5240124e82ddb1fe9fe"
+
+
+class CompletionCapture(dict):
+    """Collect output already present in completed request reports."""
+
+    def __init__(self, requests, captured):
+        super().__init__(requests)
+        self.captured = captured
+
+    def pop(self, key, *default):
+        value = self.get(key)
+        if isinstance(value, dict) and value.get("output_ids") is not None:
+            self.captured[key] = {"output_ids": list(value["output_ids"]), "stop": value.get("stop")}
+        return super().pop(key, *default)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--checkpoint", type=Path, required=True)
+    parser.add_argument("--sglang-checkout", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--gpu", required=True, help="physical GPU index or CUDA UUID")
+    parser.add_argument("--batch", type=int, choices=BATCHES, required=True)
+    parser.add_argument("--price-library", type=Path)
+    parser.add_argument("--quote-extension", type=Path)
+    parser.add_argument("--fixed-arm", choices=("q4", "q8", "q16", "q32", "q32-2b"))
+    parser.add_argument("--head-mask-gate", default="0", help="maximum head MASKs or off")
+    args = parser.parse_args()
+    if args.output.exists():
+        parser.error("select a fresh output directory")
+    if args.fixed_arm and args.batch != 64:
+        parser.error("the registered fixed quality profile uses BS64")
+    if args.head_mask_gate != "off" and not args.head_mask_gate.isdecimal():
+        parser.error("head-mask gate must be a nonnegative integer or off")
+    if not args.fixed_arm and (not args.price_library or not args.quote_extension):
+        parser.error("the throughput profile requires --price-library and --quote-extension")
+
+    os.environ.update(
+        CUDA_VISIBLE_DEVICES=args.gpu,
+        SCHEDULER_PRICE_TIME_HEADROOM="1.10",
+    )
+    if args.head_mask_gate == "off":
+        os.environ.pop("BDLM_2B_HEAD_MASK_GATE", None)
+    else:
+        os.environ["BDLM_2B_HEAD_MASK_GATE"] = args.head_mask_gate
+    for key, value in {
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "TOKENIZERS_PARALLELISM": "false",
+        "PYTORCH_ALLOC_CONF": "expandable_segments:True",
+        "BACKEND_TIMEOUT": "7200",
+    }.items():
+        os.environ.setdefault(key, value)
+    sys.path.insert(1, str(args.sglang_checkout.resolve() / "python"))
+
+    from release.benchmark_queue import measurement_count
+    from release.llada_gsm.workload import load_llada_tokenizer
+
+    samples = json.loads(args.manifest.read_text())["samples"]
+    tokenizer = load_llada_tokenizer(args.checkpoint)
+    prompts = []
+    for index, sample in enumerate(samples):
+        ids = tokenizer.apply_chat_template(
+            [{"role": "user", "content": sample["prompt"]}],
+            tokenize=True,
+            add_generation_prompt=True,
+        )
+        prompts.append((index, tuple(int(value) for value in ids)))
+
+    special = frozenset(tokenizer.all_special_ids) | {156892, 156895}
+    batch = args.batch
+    captured = {}
+
+    if args.fixed_arm:
+        count, warmup = measurement_count(len(samples), batch), 0
+        atlas, timedb = INPUTS / "response-llada21.json", TIMEDB / "per-batch-200/llada21/timedb.json"
+        seed, cohort = 20261203, "frozen90"
+    else:
+        count = 256 if batch < 16 else 1024
+        if len(samples) < count:
+            parser.error(f"the throughput profile requires at least {count} samples")
+        warmup = 4 * batch if batch <= 64 else 512 if batch == 256 else 256
+        atlas = INPUTS / "atlas180/response-llada21-180.json"
+        timedb = TIMEDB / "per-batch-200-step4-16/llada21/timedb.json"
+        seed, cohort = 20261206, "extension90"
+        os.environ.update(
+            SCHEDULER_NATIVE_PRICE_LIB=str(args.price_library.resolve()),
+            SCHEDULER_GC_OFF="1",
+            SCHEDULER_HOST_KV_LEASES="1",
+            SCHEDULER_DEFER_LAST_PROMPT_CHECK="1",
+            SCHEDULER_COMPACT_PRIVATE_OWNERSHIP="1",
+            SCHEDULER_PRIVATE_SLOT_PREFIX="1",
+        )
+        ctypes.CDLL(os.environ["SCHEDULER_NATIVE_PRICE_LIB"], mode=ctypes.RTLD_GLOBAL)
+
+    import tools.mixedq_scheduler32 as scheduler
+
+    def workload(*_args, **_kwargs):
+        return prompts, special
+
+    scheduler.workload = workload
+    if args.fixed_arm:
+        from bdlm_serving.runtime import mixedq_request_srt as runtime
+        from release.fixed_quality.policy import install_llada
+
+        install_llada(scheduler, args.fixed_arm)
+        base_driver = runtime._Driver
+
+        class CaptureDriver(base_driver):
+            def __init__(self, *driver_args, **driver_kwargs):
+                super().__init__(*driver_args, **driver_kwargs)
+                self.report["requests"] = CompletionCapture(self.report["requests"], captured)
+
+        runtime._Driver = CaptureDriver
+
+    sys.argv = [
+        "tools/mixedq_scheduler32.py",
+        "--checkpoint", str(args.checkpoint.resolve()),
+        "--checkout", str(args.sglang_checkout.resolve()),
+        "--corpus", str(args.manifest.resolve()),
+        "--atlas", str(atlas), "--timedb", str(timedb),
+        "--closing-timedb", str(INPUTS / "closing-timedb.json"),
+        "--count", str(batch), "--seed", str(seed), "--cohort", cohort,
+        "--out", str(args.output.resolve()),
+        "--fixed-request-count", str(count), "--fixed-warmup-requests", str(warmup),
+        "--steady-windows", "2", "--decoder-moe-arm", "tuned_decoder_moe",
+        "--trace-retention", "events", "--batch-frozen-sampling",
+        "--use-committed-prefix", "--use-logit-extrema", "--use-prefill-kv-only", "--use-host-edits",
+    ]
+    if not args.fixed_arm:
+        sys.argv.extend([
+            "--atlas-index-sha256", ATLAS_INDEX, "--price-row-target", "2320",
+            "--paired-decoder-moe-config", str(INPUTS / "moe.json"), "--probe-other-h800",
+            "--use-setwise-slot-checks", "--use-price-solver", "--use-shared-quote-menu",
+            "--native-numeric-menus", str(args.quote_extension.resolve()),
+            "--numeric-menu-columns", "--numeric-joint-menu", "--numeric-eos-menu",
+            "--batched-quote", "--bracket-price",
+            "--paired-gain-table", str(INPUTS / "atlas180/gain-table-180.npz"),
+            "--paired-counted-menu", str(args.price_library.resolve()),
+            "--native-budget-validator", "--packed-paid-head", "--use-read-ownership",
+            "--compact-decoder-audit", "--unique-prompt-ownership", "--freeze-startup-gc",
+        ])
+    scheduler.main()
+
+    if args.fixed_arm:
+        ordered = {}
+        for rid, value in captured.items():
+            match = re.fullmatch(r"fifo-(\d+)-task-(\d+)", rid)
+            if match is None:
+                raise RuntimeError(f"cannot recover the sample identity of {rid}")
+            ordinal, index = map(int, match.groups())
+            if ordinal < len(samples):
+                ordered[ordinal] = {
+                    "rid": rid, "ordinal": ordinal, "queue_index": index,
+                    "task_id": samples[index]["task_id"], "first_pass": True,
+                    "max_new_tokens": 512, "output_source": "same_inference_request_report",
+                    **value,
+                }
+        if set(ordered) != set(range(len(samples))):
+            raise RuntimeError("fixed quality output is missing first-pass responses")
+        with (args.output / "outputs.jsonl").open("x", encoding="utf-8") as stream:
+            for key in sorted(ordered):
+                print(json.dumps(ordered[key], separators=(",", ":")), file=stream)
+
+
+if __name__ == "__main__":
+    main()

@@ -9,13 +9,15 @@ def test_registered_queue_module_matches_formal_table(tmp_path, tokenizer):
     import release.benchmark_queue as queue
 
     assert {batch: queue.measurement_count(1319, batch) for batch in BATCHES} == {
+        1: 1319, 2: 1320, 4: 1320, 8: 1320,
         16: 1328, 32: 1344, 64: 1344, 128: 1408, 256: 1536,
     }
 
 
 def test_formal_queue_counts_are_read_not_replaced(tmp_path, tokenizer, fake_queue_module):
     workload = load_workload(write_workload(tmp_path / "gsm.json", 1319))
-    expected = {16: 1328, 32: 1344, 64: 1344, 128: 1408, 256: 1536}
+    expected = {1: 1319, 2: 1320, 4: 1320, 8: 1320,
+                16: 1328, 32: 1344, 64: 1344, 128: 1408, 256: 1536}
     for batch in BATCHES:
         plan = build_queue(workload, tokenizer, batch=batch)
         assert plan.count == expected[batch]
@@ -23,8 +25,9 @@ def test_formal_queue_counts_are_read_not_replaced(tmp_path, tokenizer, fake_que
         assert len(plan.measurement) == expected[batch]
         assert sum(item.first_pass for item in plan.measurement) == 1319
         assert [item.ordinal for item in plan.measurement[:1319]] == list(range(1319))
-        assert plan.measurement[1319].queue_index == 0
-        assert plan.measurement[1319].first_pass is False
+        repeated = plan.measurement[1319:]
+        assert [item.queue_index for item in repeated] == list(range(len(repeated)))
+        assert not any(item.first_pass for item in repeated)
 
 
 def test_seed_bridge_uses_sample_seed_for_duplicates(tmp_path, tokenizer, fake_queue_module):
@@ -50,3 +53,12 @@ def test_warmup_is_256_and_disjoint_from_measurement(tmp_path, tokenizer, fake_q
     assert len(plan.warmup) == 256
     assert not ({item.rid for item in plan.warmup}
                 & {item.rid for item in plan.measurement})
+
+
+def test_explicit_warmup_for_serving_and_fixed_quality(tmp_path, tokenizer, fake_queue_module, monkeypatch):
+    workload = load_workload(write_workload(tmp_path / "gsm.json", 1319))
+    monkeypatch.setenv("MIXEDQ_WARMUP_COUNT", "64")
+    assert len(build_queue(workload, tokenizer, batch=16).warmup) == 64
+    monkeypatch.setenv("BDLM_FIXED_Q_ARM", "q32")
+    monkeypatch.setenv("MIXEDQ_WARMUP_COUNT", "0")
+    assert not build_queue(workload, tokenizer, batch=64).warmup
