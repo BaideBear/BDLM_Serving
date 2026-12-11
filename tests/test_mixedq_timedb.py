@@ -45,7 +45,7 @@ def test_cases_are_weighted_equally_and_holdout_and_warmup_are_excluded():
     assert query(db, 2, 8, config_hash="wrong")["reason"] == "configuration_mismatch"
 
 
-def test_lookup_refuses_extrapolation_and_crossing_a_failed_cell():
+def test_lookup_extrapolates_outside_the_measured_range_and_refuses_crossing_a_failed_cell():
     rows = [record("a", 2, 8, 25), record("b", 2, 16, 35),
             record("c", 4, 4, 40), record("d", 4, 8, 48)]
     db = TimeDB(build_timedb(CONFIG, rows, min_repeats=1))
@@ -53,7 +53,12 @@ def test_lookup_refuses_extrapolation_and_crossing_a_failed_cell():
     assert predicted["status"] == "interpolated"
     assert predicted["fwd"]["p50_ms"] == 37
     assert predicted["matched_cells"] == [(2,16), (2,32), (4,16), (4,32)]
-    assert query(db, 3, 33)["status"] == "unsupported"
+    beyond = query(db, 3, 33)
+    assert beyond["status"] == "extrapolated"
+    assert beyond["fwd"]["p50_ms"] > query(db, 3, 32)["fwd"]["p50_ms"]
+    below = query(db, 3, 8)
+    assert below["status"] == "extrapolated"
+    assert 0 < below["fwd"]["p50_ms"] < query(db, 3, 16)["fwd"]["p50_ms"]
     rows.append(dict(config_hash=KEY, case_id="failed", split="train", target_n=2, target_S=24,
                      phase="head", context="prompt32", status="oom", reason="capacity"))
     db = TimeDB(build_timedb(CONFIG, rows, min_repeats=1))
@@ -92,7 +97,9 @@ def test_closing_is_only_calibrated_with_an_explicit_replay_table():
     closing = TimeDB(build_timedb(cfg, [row], min_repeats=1, phases={"closing"}))
     kwargs = dict(config_hash=closing.config_hash, context="live_fifo", phase="closing")
     assert closing.lookup(2, 16, **kwargs)["iter"]["p50_ms"] == 22
-    assert closing.lookup(2, 17, **kwargs)["status"] == "unsupported"
+    extended = closing.lookup(2, 17, **kwargs)
+    assert extended["status"] == "extrapolated"
+    assert extended["iter"]["p50_ms"] == pytest.approx(22*17/16)
     assert closing.lookup(2, 16, online=True, **kwargs)["status"] == "unsupported"
 
 
@@ -109,7 +116,7 @@ def test_fifo_pilot_uses_the_new_table_only_for_closing():
     assert policy.lookup(16, 0)["time_ms"] == 22
     assert policy.lookup(16, TAIL)["time_ms"] == 32
     assert policy.lookup(16, CLOSING | TAIL)["time_ms"] == 42
-    assert policy.lookup(17, CLOSING)["status"] == "unsupported"
+    assert policy.lookup(17, CLOSING)["time_ms"] == pytest.approx(22*17/16)
     model = dict(timedb_sha256="closing-table", feature="sum_committed_prefix_rows", n=2,
                  coefficient_ms_per_row=.02, trained_prefix_bounds=[100, 200],
                  anchors=[dict(S=16, prefix_rows=150)])
@@ -120,7 +127,7 @@ def test_fifo_pilot_uses_the_new_table_only_for_closing():
     assert policy.lookup(16, CLOSING)["time_ms"] == 43
     assert policy.lookup(16, CLOSING)["prefix_clipped"]
     assert policy.lookup(16, TAIL)["time_ms"] == 32
-    assert policy.lookup(17, CLOSING)["status"] == "unsupported"
+    assert policy.lookup(17, CLOSING)["time_ms"] == pytest.approx(22*17/16)
 
 
 @pytest.mark.parametrize("rows_only", [False, True])

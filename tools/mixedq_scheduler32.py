@@ -125,6 +125,13 @@ def successor_offer(state):
     controller = state.ctrl
     if controller.eos_stop is not None:
         return "eos_debt" if state.may_execute_2b() else None
+    # Mirror the native quote-state gate so the live reference lane and the
+    # packed numeric columns agree on k when the gate is active.
+    gate = os.environ.get("BDLM_2B_HEAD_MASK_GATE")
+    if gate is not None:
+        head = controller.block(state.head)
+        if len(head.masks) > int(gate):
+            return None
     tail = state.head+B
     resident = tail in controller.early_resident
     spawn = state.spawn_fired is True
@@ -304,13 +311,18 @@ class BudgetPolicy:
             use_closing = band == "closing" and self.closing_db is not None
             db, context = (self.closing_db, "live_fifo") if use_closing else (self.db, "prompt32")
             cell = db.lookup(self.n, rows, config_hash=db.config_hash, context=context, phase=band, online=False)
-            if (use_closing and cell["status"] == "unsupported" and CLOSING_MAIN_FALLBACK
-                    and cell.get("reason") in ("missing_bracket_or_known_failure", "outside_measured_n",
-                                               "context_or_phase_uncovered")):
+            closing_unpriced = use_closing and CLOSING_MAIN_FALLBACK and (
+                (cell["status"] == "unsupported"
+                 and cell.get("reason") in ("missing_bracket_or_known_failure", "outside_measured_n",
+                                            "context_or_phase_uncovered"))
+                or cell["status"] in ("extrapolated", "clamped"))
+            if closing_unpriced:
                 # The closing context was profiled on the high-concurrency closing
                 # band (n = 128/256) only. Below it the closing slice has no bracket,
                 # and an unsupported price collapses the whole wave to the safe
                 # minimum, which regresses small batches (BS32: 80% of waves).
+                # The closing slice is also too sparse to extrapolate safely, so any
+                # query outside its measured n/S box is priced on the ordinary phase.
                 # Price the same wave with the ordinary phase estimate instead.
                 band = phase(flags & ~CLOSING)
                 cell = self.db.lookup(self.n, rows, config_hash=self.db.config_hash, context="prompt32",
@@ -749,6 +761,7 @@ class BudgetPolicy:
             row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
                                           strict=self.stage_mode is not None)
         price_fallback = False
+        best, coverage = None, {}
         if self.price_search:
             if self.native_price is None:
                 best, coverage = solve_priced(menus, row_limit=row_limit, lookup=self.lookup,
@@ -1896,6 +1909,8 @@ def main():
     parser = ArgumentParser(description=__doc__)
     for flag in ("checkpoint", "checkout", "corpus", "atlas", "timedb", "out"):
         parser.add_argument(f"--{flag}", type=Path, required=True)
+    parser.add_argument("--atlas-index-sha256", default=ATLAS_SHA,
+                        help="sha256 of the 180-question index that produced --atlas")
     parser.add_argument("--count", type=int, choices=COUNTS, required=True)
     parser.add_argument("--seed", type=int, default=20261203)
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="frozen90")
@@ -2315,7 +2330,7 @@ def main():
         parser.error("cross-card TimeDB use requires detailed replay, a controlled row sweep, or paired validation")
     args.benchmark = False
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
-    atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
+    atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=args.atlas_index_sha256)
     gain_table = (GainTable(args.paired_gain_table, atlas_sha256=sha256(atlas_bytes).hexdigest(),
                             block_size=B, offers=OFFERS) if args.paired_gain_table else None)
     db = TimeDB(json.loads(db_bytes))
@@ -2381,7 +2396,7 @@ def main():
     env = dict(method="ours_v0", seed=args.seed, cohort=args.cohort, cap=CAP, warmup_decoder_F=WARMUP, decoder_F=MEASURED,
                fifo="cyclic registered90 with unique ids", arrival="replenish FIFO before the next wave",
                accounting="synchronous SGLang ModelRunner; no HTTP or outside-window drain",
-               atlas_index_sha256=ATLAS_SHA, atlas_export_sha256=sha256(atlas_bytes).hexdigest(),
+               atlas_index_sha256=args.atlas_index_sha256, atlas_export_sha256=sha256(atlas_bytes).hexdigest(),
                corpus_sha256=sha256(args.corpus.read_bytes()).hexdigest(), checkpoint_config_sha256=checkpoint_config,
                timedb_config_hash=db.config_hash, timedb_sha256=sha256(db_bytes).hexdigest(),
                timedb_source_gpu=db.config["GPU"],

@@ -124,7 +124,14 @@ class TimeDB:
                       for band, rows in self._cells.items()}
 
     def lookup(self, n, S, *, config_hash, context, phase, online=False):
-        """Query actual (n,S) with no extrapolation or interpolation across failures."""
+        """Query actual (n,S), interpolating inside measured brackets.
+
+        Outside the measured range the nearest two-point segment is extended
+        linearly instead of refusing the query: the scheduler must always have a
+        price for a legal wave. Extrapolated prices are floored at 5% of the
+        cheapest anchor so a downward extension cannot go non-positive. Known
+        failure cells and uncovered phases still refuse.
+        """
         def unsupported(reason):
             return dict(status="unsupported", reason=reason, matched_cells=[])
 
@@ -143,20 +150,35 @@ class TimeDB:
         rows = self._cells[band]
         ns, q_axes = self._axes[band]
 
-        def bracket(axis, x):
+        def segment(axis, x, *, clamp=False):
+            """Interpolate inside; scale from the edge knot (or clamp) outside.
+
+            A two-point slope is unstable on the sparse closing table, where the
+            last two knots can be noisy and adjacent. Scaling the nearest edge
+            knot through the origin keeps the estimate positive and monotone;
+            clamping on the batch axis avoids negative n weights.
+            """
             i = bisect_left(axis, x)
             if i < len(axis) and axis[i] == x:
-                return [(x, 1.)]
-            if not 0 < i < len(axis):
-                return []
-            lo, hi = axis[i-1:i+1]
-            return [(lo, (hi-x)/(hi-lo)), (hi, (x-lo)/(hi-lo))]
+                return [(x, 1.)], "exact"
+            if i == 0:
+                if clamp:
+                    return [(axis[0], 1.)], "clamped"
+                return [(axis[0], x/axis[0])], "extrapolated"
+            if i == len(axis):
+                if clamp:
+                    return [(axis[-1], 1.)], "clamped"
+                return [(axis[-1], x/axis[-1])], "extrapolated"
+            lo, hi = axis[i-1], axis[i]
+            return [(lo, (hi-x)/(hi-lo)), (hi, (x-lo)/(hi-lo))], "interpolated"
 
         anchors = []
-        for neighbor, n_weight in bracket(ns, n):
-            support = bracket(q_axes[neighbor], S)
-            if not support:
-                return unsupported("missing_bracket_or_known_failure")
+        kinds = set()
+        n_pairs, n_kind = segment(ns, n, clamp=True)
+        kinds.add(n_kind)
+        for neighbor, n_weight in n_pairs:
+            support, q_kind = segment(q_axes[neighbor], S)
+            kinds.add(q_kind)
             if any(min(n, neighbor) <= knot <= max(n, neighbor) and support[0][0] <= q <= support[-1][0]
                    for knot, q in blockers):
                 return unsupported("missing_bracket_or_known_failure")
@@ -165,11 +187,15 @@ class TimeDB:
             return unsupported("outside_measured_n")
         if online and not all(row["service_eligible"] for row, _ in anchors):
             return unsupported("service_capacity_unverified")
-        if sum(w for _, w in anchors) < .999999:
+        if not (kinds & {"extrapolated", "clamped"}) and sum(w for _, w in anchors) < .999999:
             raise RuntimeError("incomplete interpolation weights")
-        return dict(status="exact" if len(anchors) == 1 else "interpolated",
+        status = ("exact" if kinds == {"exact"} else
+                  "extrapolated" if kinds & {"extrapolated", "clamped"} else
+                  "interpolated" if "interpolated" in kinds else "exact")
+        floors = {clock: .05 * min(r[clock]["p50_ms"] for r, _ in anchors) for clock in TIMES}
+        return dict(status=status,
                     matched_cells=[(r["n"], r["S"]) for r, _ in anchors],
-                    **{clock: dict(p50_ms=sum(r[clock]["p50_ms"]*w for r, w in anchors),
+                    **{clock: dict(p50_ms=max(sum(r[clock]["p50_ms"]*w for r, w in anchors), floors[clock]),
                                     p95_anchor_envelope_ms=max(r[clock]["p95_ms"] for r, _ in anchors),
                                     min_repeats=min(r[clock]["count"] for r, _ in anchors),
                                     measured_compositions=min(r["composition_count"] for r, _ in anchors))

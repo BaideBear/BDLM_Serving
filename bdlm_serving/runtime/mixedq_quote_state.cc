@@ -280,10 +280,16 @@ struct JointQuote {
 // controller. The payment path continues to check authorization and selected rows.
 bool inline_joint_quote(const FlatOutput& out, const Fields& f, PyObject* ctrl,
                         PyObject* head_key, PyObject* tail_key, long tail, long start,
-                        long size, bool has_mask, long head_dirty, bool resident, JointQuote& quote) {
+                        long size, long mask_count, long head_dirty, bool resident, JointQuote& quote) {
     const auto end = f.end.get(ctrl);
     if (!end) {
         return false;
+    }
+    // Optional head-mask gate (2B only when the head has at most N masks left).
+    if (const char* gate_env = std::getenv("BDLM_2B_HEAD_MASK_GATE")) {
+        if (mask_count > std::atol(gate_env)) {
+            return true;  // no joint offer while the head is still masked
+        }
     }
     const auto stop = PyLong_AsLong(end.get());
     if (PyErr_Occurred()) {
@@ -344,7 +350,7 @@ bool inline_joint_quote(const FlatOutput& out, const Fields& f, PyObject* ctrl,
         quote = {out.spawn_label, static_cast<int>(size+kBlock), true};
         return true;
     }
-    bool sampled = has_mask;
+    bool sampled = mask_count > 0;
     if (!sampled) {
         const auto resampled = f.resampled.get(ctrl);
         Ref fallback;
