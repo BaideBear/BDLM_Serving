@@ -1,0 +1,17 @@
+{"n":3,"limit":200,"prior_attempts":0,"selected":31,"reachable":{"head":17,"joint":14},"known_boundary":{},"setup_s":1.3094253689050674,"plan_s":0.0007569082081317902}
+{"n":20,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":136,"joint":241},"known_boundary":{},"setup_s":0.5198308639228344,"plan_s":0.012457899749279022}
+{"n":28,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":192,"joint":345},"known_boundary":{},"setup_s":0.12130008265376091,"plan_s":0.02303788810968399}
+{"n":36,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":248,"joint":433},"known_boundary":{},"setup_s":0.1456517092883587,"plan_s":0.03230476379394531}
+{"n":40,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":276,"joint":485},"known_boundary":{},"setup_s":0.3208536133170128,"plan_s":0.03913712874054909}
+{"n":44,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":304,"joint":521},"known_boundary":{},"setup_s":0.18139902874827385,"plan_s":0.04548680782318115}
+{"n":52,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":360,"joint":617},"known_boundary":{},"setup_s":0.20461130887269974,"plan_s":0.060088057070970535}
+{"n":56,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":388,"joint":677},"known_boundary":{},"setup_s":0.21318479999899864,"plan_s":0.06899412348866463}
+{"n":60,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":416,"joint":721},"known_boundary":{},"setup_s":0.2564636245369911,"plan_s":0.07708878070116043}
+{"n":80,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":556,"joint":997},"known_boundary":{},"setup_s":0.28618259355425835,"plan_s":0.13154642656445503}
+{"n":112,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":780,"joint":1381},"known_boundary":{},"setup_s":0.40099036693573,"plan_s":0.24318017438054085}
+{"n":144,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1004,"joint":1781},"known_boundary":{},"setup_s":0.5173021629452705,"plan_s":0.3928069472312927}
+{"n":160,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1116,"joint":1874},"known_boundary":{},"setup_s":0.5692057050764561,"plan_s":0.480939794331789}
+{"n":176,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1228,"joint":1858},"known_boundary":{},"setup_s":0.6370468027889729,"plan_s":0.56262581422925}
+{"n":208,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1452,"joint":1826},"known_boundary":{},"setup_s":1.0217099003493786,"plan_s":0.7541278041899204}
+{"n":224,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1564,"joint":1810},"known_boundary":{},"setup_s":0.7883573397994041,"plan_s":0.8547462448477745}
+{"n":240,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1676,"joint":1794},"known_boundary":{},"setup_s":0.8450479730963707,"plan_s":0.9670208506286144}
