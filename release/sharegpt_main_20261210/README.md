@@ -1,5 +1,7 @@
 # ShareGPT 主结果与主配置（2026-12-10）
 
+2026-12-11 的新版三方矩阵包含已补齐的 LLaDA FOCUS BS1。该档全局为 52.60 tok/s，decode CUDA 为 60.60 tok/s。 [新矩阵与复现](../../README.md#三套吞吐测试) · [补测回执](../quality_recovery_20261211/sharegpt-focus-llada-bs1-receipt.json)
+
 自本日起，**ShareGPT 吞吐的主结果**以本目录为准，其执行配置即**主配置**。
 此前报告（`formal-80-report` 主表、2026-12-09 增量）中的 Mixed-Q 数字均为旧版，只保留作历史记录。
 
