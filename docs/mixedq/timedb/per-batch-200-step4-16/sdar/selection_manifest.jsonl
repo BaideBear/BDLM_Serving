@@ -1,0 +1,17 @@
+{"n":3,"limit":200,"prior_attempts":0,"selected":17,"reachable":{"head":17},"known_boundary":{},"setup_s":1.2742409221827984,"plan_s":0.00039685890078544617}
+{"n":20,"limit":200,"prior_attempts":0,"selected":136,"reachable":{"head":136},"known_boundary":{},"setup_s":0.5075972229242325,"plan_s":0.005099214613437653}
+{"n":28,"limit":200,"prior_attempts":0,"selected":192,"reachable":{"head":192},"known_boundary":{},"setup_s":0.5099021270871162,"plan_s":0.009750790894031525}
+{"n":36,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":248},"known_boundary":{},"setup_s":0.935459565371275,"plan_s":0.015198051929473877}
+{"n":40,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":276},"known_boundary":{},"setup_s":1.6671972200274467,"plan_s":0.018171142786741257}
+{"n":44,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":304},"known_boundary":{},"setup_s":1.1544583588838577,"plan_s":0.021207045763731003}
+{"n":52,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":360},"known_boundary":{},"setup_s":0.29718736931681633,"plan_s":0.02723744884133339}
+{"n":56,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":388},"known_boundary":{},"setup_s":1.4157839380204678,"plan_s":0.03096849098801613}
+{"n":60,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":416},"known_boundary":{},"setup_s":0.37998996675014496,"plan_s":0.033578816801309586}
+{"n":80,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":556},"known_boundary":{},"setup_s":2.655680175870657,"plan_s":0.054245974868535995}
+{"n":112,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":780},"known_boundary":{},"setup_s":0.9653629623353481,"plan_s":0.09293634817004204}
+{"n":144,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1004},"known_boundary":{},"setup_s":0.9196348004043102,"plan_s":0.13908172771334648}
+{"n":160,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1116},"known_boundary":{},"setup_s":1.3378929197788239,"plan_s":0.16777808964252472}
+{"n":176,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1228},"known_boundary":{},"setup_s":2.146197348833084,"plan_s":0.19990384206175804}
+{"n":208,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1452},"known_boundary":{},"setup_s":1.1238854005932808,"plan_s":0.26390207931399345}
+{"n":224,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1564},"known_boundary":{},"setup_s":2.1332414001226425,"plan_s":0.3017178401350975}
+{"n":240,"limit":200,"prior_attempts":0,"selected":200,"reachable":{"head":1676},"known_boundary":{},"setup_s":1.2984874472022057,"plan_s":0.340688519179821}
