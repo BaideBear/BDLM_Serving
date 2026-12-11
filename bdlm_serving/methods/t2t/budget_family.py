@@ -35,6 +35,14 @@ def ranked_mask_and_prefix(room, b, candidates, prefix, has_mask, law):
     return candidates[:room-len(picked_prefix)], picked_prefix
 
 
+def first_right_refresh(anchor, stop, clean, masks):
+    """Nearest already-decoded row with usable KV after the first MASK."""
+    for p in range(anchor + 1, stop):
+        if p in clean and p not in masks:
+            return p
+    return None
+
+
 def choose(q, b, mandatory, unresolved, prefix, *, law=Law(), cold=()):
     """Plan one call on the adapter's eligible physical blocks, using absolute IDs.
 

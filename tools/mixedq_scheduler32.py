@@ -125,6 +125,13 @@ def successor_offer(state):
     controller = state.ctrl
     if controller.eos_stop is not None:
         return "eos_debt" if state.may_execute_2b() else None
+    # Mirror the native quote-state gate so the live reference lane and the
+    # packed numeric columns agree on k when the gate is active.
+    gate = os.environ.get("BDLM_2B_HEAD_MASK_GATE")
+    if gate is not None:
+        head = controller.block(state.head)
+        if len(head.masks) > int(gate):
+            return None
     tail = state.head+B
     resident = tail in controller.early_resident
     spawn = state.spawn_fired is True
@@ -304,13 +311,18 @@ class BudgetPolicy:
             use_closing = band == "closing" and self.closing_db is not None
             db, context = (self.closing_db, "live_fifo") if use_closing else (self.db, "prompt32")
             cell = db.lookup(self.n, rows, config_hash=db.config_hash, context=context, phase=band, online=False)
-            if (use_closing and cell["status"] == "unsupported" and CLOSING_MAIN_FALLBACK
-                    and cell.get("reason") in ("missing_bracket_or_known_failure", "outside_measured_n",
-                                               "context_or_phase_uncovered")):
+            closing_unpriced = use_closing and CLOSING_MAIN_FALLBACK and (
+                (cell["status"] == "unsupported"
+                 and cell.get("reason") in ("missing_bracket_or_known_failure", "outside_measured_n",
+                                            "context_or_phase_uncovered"))
+                or cell["status"] in ("extrapolated", "clamped"))
+            if closing_unpriced:
                 # The closing context was profiled on the high-concurrency closing
                 # band (n = 128/256) only. Below it the closing slice has no bracket,
                 # and an unsupported price collapses the whole wave to the safe
                 # minimum, which regresses small batches (BS32: 80% of waves).
+                # The closing slice is also too sparse to extrapolate safely, so any
+                # query outside its measured n/S box is priced on the ordinary phase.
                 # Price the same wave with the ordinary phase estimate instead.
                 band = phase(flags & ~CLOSING)
                 cell = self.db.lookup(self.n, rows, config_hash=self.db.config_hash, context="prompt32",
@@ -749,6 +761,7 @@ class BudgetPolicy:
             row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
                                           strict=self.stage_mode is not None)
         price_fallback = False
+        best, coverage = None, {}
         if self.price_search:
             if self.native_price is None:
                 best, coverage = solve_priced(menus, row_limit=row_limit, lookup=self.lookup,
@@ -1896,6 +1909,8 @@ def main():
     parser = ArgumentParser(description=__doc__)
     for flag in ("checkpoint", "checkout", "corpus", "atlas", "timedb", "out"):
         parser.add_argument(f"--{flag}", type=Path, required=True)
+    parser.add_argument("--atlas-index-sha256", default=ATLAS_SHA,
+                        help="sha256 of the 180-question index that produced --atlas")
     parser.add_argument("--count", type=int, choices=COUNTS, required=True)
     parser.add_argument("--seed", type=int, default=20261203)
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="frozen90")
@@ -2049,6 +2064,8 @@ def main():
                         help="measure consecutive 32-wave blocks with normal GC in the MoE quality comparison")
     parser.add_argument("--fixed-request-count", type=int,
                         help="warm the model separately, then measure a finite FIFO through completion")
+    parser.add_argument("--fixed-warmup-requests", type=int,
+                        help="warmup requests before a fixed FIFO (default max(256, 2*BS))")
     parser.add_argument("--reverse-quality-order", action="store_true",
                         help="run the tuned arm before the default arm in the MoE quality comparison")
     parser.add_argument("--decoder-moe-arm", choices=DECODER_MOE_ORDER[:2],
@@ -2142,6 +2159,9 @@ def main():
             or args.complete_first_cycle or args.audit_tail_delivery or args.row_cap_sweep
             or args.profile_host or args.mixed_prefill_probe_rounds or args.same_state_replay_rounds):
         parser.error("fixed request throughput requires the isolated tuned arm and compact FIFO traces")
+    if args.fixed_warmup_requests is not None and (
+            args.fixed_request_count is None or args.fixed_warmup_requests < 0):
+        parser.error("fixed warmup requires a finite FIFO and a nonnegative request count")
     if args.early_spawn_row_target is not None and (not args.paired_early_spawn or args.early_spawn_row_target < 1):
         parser.error("a positive shared target requires the early-spawn comparison")
     priced_runtime_pair = args.use_price_solver and (
@@ -2315,7 +2335,7 @@ def main():
         parser.error("cross-card TimeDB use requires detailed replay, a controlled row sweep, or paired validation")
     args.benchmark = False
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
-    atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=ATLAS_SHA)
+    atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=args.atlas_index_sha256)
     gain_table = (GainTable(args.paired_gain_table, atlas_sha256=sha256(atlas_bytes).hexdigest(),
                             block_size=B, offers=OFFERS) if args.paired_gain_table else None)
     db = TimeDB(json.loads(db_bytes))
@@ -2381,7 +2401,7 @@ def main():
     env = dict(method="ours_v0", seed=args.seed, cohort=args.cohort, cap=CAP, warmup_decoder_F=WARMUP, decoder_F=MEASURED,
                fifo="cyclic registered90 with unique ids", arrival="replenish FIFO before the next wave",
                accounting="synchronous SGLang ModelRunner; no HTTP or outside-window drain",
-               atlas_index_sha256=ATLAS_SHA, atlas_export_sha256=sha256(atlas_bytes).hexdigest(),
+               atlas_index_sha256=args.atlas_index_sha256, atlas_export_sha256=sha256(atlas_bytes).hexdigest(),
                corpus_sha256=sha256(args.corpus.read_bytes()).hexdigest(), checkpoint_config_sha256=checkpoint_config,
                timedb_config_hash=db.config_hash, timedb_sha256=sha256(db_bytes).hexdigest(),
                timedb_source_gpu=db.config["GPU"],
@@ -2659,14 +2679,18 @@ def main():
                                              tune_prefill_moe=args.tune_prefill_moe)
                 if args.fixed_request_count is not None:
                     run_options["warmup_policy"] = None
-                    warm_count = max(256, 2*args.count)
-                    _, warm = run_window(runner, cfg, bind, prompts, special, args.count,
-                                         policy, request_count=warm_count, **run_options)
-                    print(f"fixed-request warmup done: {warm_count} requests in {warm['wall_ms']/1000:.2f}s",
+                    warm_count = (max(256, 2*args.count) if args.fixed_warmup_requests is None
+                                  else args.fixed_warmup_requests)
+                    warm_seconds = 0.0
+                    if warm_count:
+                        _, warm = run_window(runner, cfg, bind, prompts, special, args.count,
+                                             policy, request_count=warm_count, **run_options)
+                        warm_seconds = warm["wall_ms"] / 1000
+                    print(f"fixed-request warmup done: {warm_count} requests in {warm_seconds:.2f}s",
                           flush=True)
                     rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                                  policy, request_count=args.fixed_request_count, **run_options)
-                    summary.update(warmup_requests=warm_count, warmup_seconds=warm["wall_ms"]/1000,
+                    summary.update(warmup_requests=warm_count, warmup_seconds=warm_seconds,
                                    queue_sha256=env["queue_sha256"], seed=args.seed, cohort=args.cohort,
                                    model="llada21-mini", method="Mixed-Q")
                 else:

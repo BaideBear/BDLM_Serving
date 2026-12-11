@@ -23,6 +23,8 @@ def digest(value):
 
 
 class FixedRequest(Request):
+    _ordinary_head = staticmethod(ordinary)
+
     def __init__(self, backend, prompt, *, cap, law, mask_id, eos_ids, offer=Q):
         require(type(offer) is int and offer in (*OFFERS, B, Q)
                 and (law.num, law.den) == P, "Not a fixed v5 offer/profile")
@@ -43,7 +45,7 @@ class FixedRequest(Request):
         a = self.block(self.head)
         split = self.head + B
         joint = self.q == Q and split + B <= self.end and not self.eos_in(self.head)
-        head = ordinary(min(self.q, B), a, self.law)
+        head = self._ordinary_head(min(self.q, B), a, self.law)
         if not joint:
             return self._call(head.rows, head.sampled, "ordinary",
                               head_rows=head.rows, prefix=head.optional_prefix)

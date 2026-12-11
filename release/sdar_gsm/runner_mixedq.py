@@ -89,7 +89,7 @@ def load_mixedq_inputs(*, checkpoint: str | Path, timing: str | Path,
     return table, db, timing_payload, config
 
 
-def _backend_class():
+def _backend_class(fixed_quality=None):
     base = importlib.import_module("experiments.sdar-serving.mixedq_fifo").MixedQBackend
 
     class GSMMixedQBackend(base):
@@ -104,6 +104,8 @@ def _backend_class():
             self.forward_cuda_ms = 0.0
             self.prefill_wall_ms = 0.0
             self.timed = None
+            self.advance_budget = (self.budget.advance if fixed_quality is None
+                                   else fixed_quality.advance)
 
         def open(self, request):
             live = super().open(request)
@@ -146,7 +148,7 @@ def _backend_class():
             if self.timed is not None:
                 self.prefill_wall_ms += (time.perf_counter_ns()-prefill_tick)/1e6
                 self.timed[0].record()
-            decision, _, events, _ = self.budget.advance(
+            decision, _, events, _ = self.advance_budget(
                 self.driver, self.policy, self.gains, reserve=True,
             )
             if marked:
@@ -272,7 +274,13 @@ def run_mixedq(
         "timing_runtime": timing_payload["runtime"],
     }
     captured: dict[str, Any] = {}
-    backend_cls = _backend_class()
+    from release.fixed_quality.policy import SDARFixed, configured_arm
+
+    fixed_arm = configured_arm()
+    if fixed_arm is not None and plan.warmup:
+        raise ValueError("fixed-budget quality requires MIXEDQ_WARMUP_COUNT=0")
+    fixed_quality = SDARFixed(fixed_arm) if fixed_arm is not None else None
+    backend_cls = _backend_class(fixed_quality)
 
     def factory():
         return budget_wave.make_policy(db, plan.batch, margin_percent=headroom_percent)
@@ -309,9 +317,9 @@ def run_mixedq(
             special_ids=tokenizer.all_special_ids,
             synchronize=lambda: torch.cuda.synchronize(runner.device),
         )
-        warmup = fifo.run_fifo(
-            plan.warmup_requests(), backend, max_active=plan.batch,
-        )
+        warmup = None
+        if plan.warmup:
+            warmup = fifo.run_fifo(plan.warmup_requests(), backend, max_active=plan.batch)
         if os.environ.get("SDAR_GC_OFF") == "1":
             import gc
             gc.collect()
@@ -382,6 +390,11 @@ def run_mixedq(
         write_jsonl(output / "outputs.jsonl", outputs)
         write_jsonl(output / "queue-manifest.jsonl",
                     [item.manifest() for item in (*plan.warmup, *plan.measurement)])
+        if fixed_quality is not None:
+            fixed_receipt = fixed_quality.ledger.receipt()
+            if fixed_receipt["requests"] != plan.count:
+                raise RuntimeError("fixed quality budget ledger has an incomplete roster")
+            receipt["fixed_quality"] = fixed_receipt
         receipt.update(status="complete", runner=runner_report, summary=summary,
                        outputs_exported=True)
         return receipt

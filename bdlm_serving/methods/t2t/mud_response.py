@@ -40,7 +40,7 @@ class MUDResponse:
         self.offers = (B//8, B//4, B//2, B, 2*B)
         rows = [[] for _ in self.offers]
         for question, _path, _dataset, name, _end, states in data["paths"]:
-            if name != "frozen90":
+            if name not in ("frozen90", "extension90"):
                 continue
             for state in states:
                 _, *mud = state[2]

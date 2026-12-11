@@ -1,19 +1,184 @@
 # BDLM Serving
 
-**Serving 发布入口：** [代码、baseline、测试脚本、采样依赖与结果](release/README.md)。[新版测速协议与 k-shot](release/benchmark-protocol.md)和历史 FIFO 测速分开归档。
+本次归档覆盖 LLaDA 2.1-mini 与 SDAR-8B-Chat-b32 的 Mixed-Q 质量恢复、默认运行配置和三套服务吞吐矩阵。服务测试在单张 H800 PCIe 上运行。下载 HTML 后可离线阅读。
 
-本仓库归档块扩散模型的单请求解码实验，重点是 LLaDA 2.1 与 DiffusionGemma。`T2T_experiments` 的代码、结果和历史已整合到 `main`，原文件路径保留。
+[HTML 报告](docs/quality-recovery-20261211.html) · [数据与运行身份](release/quality_recovery_20261211/) · [完整发布入口](release/README.md) · [研究交接](docs/research-handoff.md)
 
-| 要查什么 | 入口 |
+## 质量恢复方案
+
+Mixed-Q 在每轮对各请求的合法预算报价，使用收益表预测 MASK→token（M2T），用 TimeDB 给整波的实际行数与阶段定价。调度器在软 Q 目标和时间预算内选档，合并执行一次物理 decoder forward。`q` 是报价预算，实际计算行数由 MASK、冷 KV、脏 KV 与收尾债务决定。
+
+| 项目 | LLaDA 2.1-mini | SDAR-8B-Chat-b32 |
+|---|---|---|
+| 单块 `B=32` | `q ∈ {4, 8, 16, 32}`。脏 KV 优先付费，按头块排序选 MASK，沿用已提交前缀与既有 T2T 规则。干净前缀的预留份额为 1/8。小 Q 有合格右侧干净驻留行时，用一个已选 MASK 槽刷新其 KV。 | `q ∈ {4, 8, 16, 32}`。MASK-only、greedy，置信度使用未过滤 softmax，阈值严格 `>0.9`，必要时每个合格物理块至少选一个 MASK。正式测速的默认配置关闭右侧 KV 刷新。 |
+| 头尾联合 `2B` | **`h=0`**。头块余 MASK 为零且后块合法时允许 `Q64`，联合付费收尾并冷启动后块。已产生的 EOS 写回按专用收尾规则处理。 | **关闭新 2B 采样**。动态模式在四档内分配，固定质量可运行 `q32`。既存 EOS/KV 收尾可以跨块付费，收尾阶段不采样。 |
+| 时间余量 | **10%**，`SCHEDULER_PRICE_TIME_HEADROOM=1.10` | **0%**，`--headroom-percent 0`，保留软 Q 预算 |
+| 收益与耗时 | [180 题 Atlas 与收益表](release/inputs/llada21/atlas180/) · [稠密 TimeDB](docs/mixedq/timedb/per-batch-200-step4-16/llada21/) · [定价与收尾回退](docs/mixedq/timedb-pricing-20261211.md) | [响应 Atlas、收益表与 TimeDB](release/inputs/sdar/)，使用已校验的 SDAR 输入文件 |
+
+LLaDA 的付费选行及联合作用在[请求控制器](bdlm_serving/runtime/mixedq_llada_v1.py)、[覆盖规则](bdlm_serving/methods/t2t/active_coverage.py)和[调度器](tools/mixedq_scheduler32.py)。SDAR 的合法档位、采样和 EOS 清理在[Atlas 请求](experiments/sdar-serving/atlas_sampler.py)、[预算波](experiments/sdar-serving/budget_wave.py)和[实际执行波](experiments/sdar-serving/srt_wave.py)。[固定档位规则与核验](release/fixed_quality/policy.py)沿用实际执行报价。FlowBlock 的重采样母路径也采用 h=0。 [算法及采样原始归档](docs/final-results-20261211.md)
+
+LLaDA 发布入口集中打开原生数值菜单、批量报价、原生预算校验、packed paid head、读所有权复用、紧凑账本、唯一 prompt 所有权和测量期 GC 优化。SDAR 包装默认 `SDAR_SINGLE_BLOCK=1`、`SDAR_RIGHT_KV_REFRESH=0`、`SDAR_GC_OFF=1`、`SDAR_FAST_VALIDATE=1`、`SCHEDULER_SDAR_FAST=1`、`SCHEDULER_SDAR_BATCH_SAMPLE=1`、`SDAR_LAZY_QUOTE=1`、`SDAR_PLAN_DP=0`。逐波结构、revision、KV 可见性与真实投影结算均有核验。TimeDB 的收尾带边界和缺失报价处理见[定价规则](docs/mixedq/timedb-pricing-20261211.md)。
+
+## 质量结果
+
+固定预算质检使用 BS64、512 新 token 上限。每道题的第一次正式续写单独评分，凑齐批次的重复请求只用于执行队列。表中数值为正确数，IFEval 用 prompt-level。LLaDA 的 Q64 是允许时执行的 `q32-2b`，闸门为 h=0。
+
+| 模型 | 数据集（分母） | Q4 | Q8 | Q16 | Q32 | Q64 (h=0) |
+|---|---|---:|---:|---:|---:|---:|
+| LLaDA | GSM8K /1319 | 1172 | 1174 | 1173 | 1187 | 1200 |
+| LLaDA | HumanEval /164 | 127 | 130 | 124 | 126 | 132 |
+| LLaDA | MBPP full /500 | 312 | 319 | 310 | 294 | 321 |
+| LLaDA | IFEval strict /541 | 412 | 422 | 426 | 414 | 417 |
+| LLaDA | IFEval loose /541 | 428 | 437 | 437 | 424 | 426 |
+| SDAR | GSM8K /1319 | 1183 | 1177 | 1162 | 1174 | — |
+| SDAR | HumanEval /164 | 123 | 118 | 122 | 123 | — |
+| SDAR | MBPP full /500 | 271 | 261 | 258 | 243 | — |
+| SDAR | IFEval strict /541 | 304 | 296 | 300 | 291 | — |
+| SDAR | IFEval loose /541 | 326 | 313 | 313 | 307 | — |
+
+### 2B 闸门对照
+
+| 数据集 | LLaDA Q32 | LLaDA 2B 无闸门 | LLaDA 2B h=0 |
+|---|---:|---:|---:|
+| GSM8K /1319 | 1187 | 1197 | 1200 |
+| HumanEval /164 | 126 | 114 | 132 |
+| MBPP /500 | 294 | 315 | 321 |
+| IFEval strict /541 | 414 | 411 | 417 |
+
+HumanEval 闸门扫描的 LLaDA `Q32 / 无闸门 / h=8 / h=4 / h=0` 分别为 **126 / 114 / 120 / 121 / 132**，h=0 两次独立运行逐题一致。SDAR 分别为 **123 / 111 / 111 / 111 / 115**，h=0 的 TPF 为 88.5，Q32 为 84.4。正式 SDAR 采用单块档位。 [质量恢复原始记录](docs/final-results-20261211.md#23-2b-方案消融llada)
+
+评分沿用 lm-evaluation-harness v0.4.9.2 的冻结模板。GSM8K 为 5-shot、作者 `is_correct`；HumanEval 为 0-shot、作者测试 pass@1；MBPP full 为 3-shot、原版三个断言并由 HF code_eval 执行；IFEval 为 0-shot、作者的 prompt/instruction strict/loose。评分进程离线运行，使用推理实际交付的续写。详细入口和历史动态对照见[正式协议](release/benchmark-protocol.md) · [GSM8K](release/GSM8K_PROGRESS.md) · [HumanEval](release/HUMANEVAL_PROGRESS.md) · [MBPP](release/MBPP_PROGRESS.md) · [IFEval 与 80 组归档索引](docs/research-handoff.md)。
+
+### 180 题 TPF 重采样
+
+frozen90 加 extension90（MMLU 60、MBPP 30）。LLaDA 与 DiffusionGemma 各完成 540/540 条母路径，两者共 126,183 个状态-预算样本。SDAR 使用 native 与 uniform 两条母路径，完成 360/360 条、55,946 个样本。在每个结算状态扫描下一步合法档位，得到单步 M2T 收益。下表 TPF 为完整母路径逐题的交付 token / 物理 decoder forward 的均值。
+
+| 模型 | 母路径 | frozen90 新 TPF | frozen90 旧 TPF | extension90 新 TPF |
+|---|---|---:|---:|---:|
+| LLaDA | Native | 4.929 | 5.685 | 1.757 |
+| LLaDA | FlowBlock W2，h=0 | 6.396 | 9.651 | 2.421 |
+| LLaDA | Uniform | 3.238 | 3.342 | 1.490 |
+| DiffusionGemma | Native | 26.799 | 25.510 | 5.646 |
+| DiffusionGemma | FlowBlock W2，h=0 | 26.976 | 25.441 | 5.451 |
+| DiffusionGemma | Uniform | 10.592 | 10.400 | 2.274 |
+| SDAR | Native | 5.264 | — | 5.491 |
+| SDAR | Uniform | 3.202 | — | 3.047 |
+
+[分桶、覆盖与样本位置](docs/final-results-20261211.md#3-tpf-重采样结果) · [历史固定预算 90 题与基线](experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/README.md)
+
+## 三套吞吐测试
+
+- **ShareGPT** 使用冻结的 1,024 条顺序。**WildChat-1M** 从 shard 1 按英文、双轮、纯文本和长度条件筛选，按 prompt 去重，要求两个 tokenizer 下的 prompt 均不超过 512 token，用种子 `20261210` 抽 1,024 条。**LongBench v1** 从 GovReport、MultiNews、QMSum、VCSum 各取 200，DuReader 130，SAMSum 94，优先取长参考输出。沿用任务模板，两个 tokenizer 套 chat template 后输入均限制在 736 token，裁剪时保留上下文首尾。1,013 条发生裁剪，LLaDA/SDAR 的实际输入中位数分别为 735/718 token。 [冻结清单身份与选择口径](release/quality_recovery_20261211/PROVENANCE.md)
+- 同一数据集、同一模型的三臂对齐冻结 prompt 顺序，**BS1/2/4/8 用前 256 条，BS16/32/64/128/256 用全部 1,024 条**。单卡有限 FIFO，BS 是并发上限，补位并排空，cap 为 512，正常 EOS 生效。Mixed-Q 先预热，BS≤64 为 `4×BS`，BS128 为 256，BS256 为 LLaDA 512 / SDAR 256。预热完成后开始独立计时窗口。
+- **全局吞吐**为交付的非特殊 token ÷ 正式墙钟，墙钟包含 prompt prefill、主机调度、请求补位和排空。**decode CUDA 吞吐**使用同一交付 token 作为分子，分母累计含 decode 的 forward CUDA 事件，包含混合 prefill/decode forward。不同引擎对 forward 的计时边界有实现差异，跨实现主要看全局。WildChat/LongBench CSV 附各臂平均输出 token，WildChat 还附历史可对齐的原生全局列。
+- LongBench SDAR 的 FOCUS 在 BS64/128/256 仅 EOS 空输出分别为 **316/314/312 / 1,024**。BS64 平均交付 FOCUS 106.0、Mixed-Q 160.8、原生 149.9 token。对照吞吐时同时查看实际交付长度。
+
+### 测试入口与上游配置
+
+| 测试臂 | 已测配置和复现入口 |
 |---|---|
-| **ShareGPT 主结果与主配置（2026-12-10）** | [两模型 9 档吞吐、执行配置与 FOCUS 对照](release/sharegpt_main_20261210/README.md) · [SGLangFOCUS 测试协议](release/sharegpt_main_20261210/focus/PROTOCOL.md) |
-| **固定算法与正式分数** | [算法细节](experiments/t2t/serving_slots/ordered_p/fixed-request-v1.md) · [调用示例](docs/single-request.md) · [十档固定预算各 90 题：质量、TPF、token efficiency 与基线](experiments/t2t/serving_slots/ordered_p/fixed_request_v1_results/README.md) |
-| **为什么选这版算法** | [消融图解（下载后离线打开）](docs/ablations/request-ablation-brief.html) · [完整消融](docs/ablations/README.md) · [机读数表：全 90、原 30、新 60](docs/ablations/core-metrics.csv) |
-| **预测下一步的预算收益** | [180 题 Q–M2T 曲线图册（下载后离线打开）](docs/ablations/first-step-response/tpf-response-180.html) · [复算与数据口径](docs/ablations/first-step-response/atlas180.md) · [采样与验收](docs/request-tpf-review-checklist.md) |
-| **历史方案与研究交接** | [T2T 实验总目录](experiments/t2t/README.md) · [Live Profile v1](docs/live-profile-v1.md) · [共识、实验路线与资源说明](docs/research-handoff.md) |
-| **SGLang 真实推理架构（开发分支）** | [接入范围、H800 attention 后端实测与未完成项](docs/mixedq/README.md) · [完整实施计划](docs/mixedq/plan-2026-12-01.md) |
+| Mixed-Q LLaDA | [FIFO 和固定质量入口](release/quality_recovery_20261211/llada.py)，使用 SGLang KV-only prefill 分支、FA2 decoder、tuned decoder MoE。首次需要构建[原生价库与报价扩展](docs/mixedq/scheduler-32round.md#原生价格求解与预算校验)。 |
+| Mixed-Q SDAR | [本轮运行配置](release/quality_recovery_20261211/run_sdar.sh)，走 [SGLang launcher](release/sdar_gsm/run_gsm_mixedq.sh) 与 [正式 runner](release/sdar_gsm/runner_mixedq.py)。Triton KV-only prefill 每微批最多 16 请求，FlashInfer FA2 decoder，配对 FIFO KV 池，静态显存比例 0.80。 |
+| FOCUS | 固定上游 `277f1d158b977867425a50ed17a6218466139c9e` 的 SGLangFOCUS，BF16、TP=1、FlashInfer、LowConfidence、FOCUS alpha 1.5、delayed cache、radix cache 关闭、CUDA Graph 关闭、0 条预热。LLaDA 阈值 0.8，SDAR 0.9；LLaDA BS1 的 KV 池设为 16,384 行。 [上游版本](https://github.com/sands-lab/FOCUS/tree/277f1d158b977867425a50ed17a6218466139c9e) · [测试包装](release/sharegpt_main_20261210/focus/PROTOCOL.md) · [runner](release/sharegpt_main_20261210/focus/focus_native_runner.py) |
+| 原生 SGLang | 固定的 SGLang 0.5.9。LLaDA 为 JointThreshold B32、threshold 0.5、edit threshold 0.0、最多 16 次后编辑，小档 BS<16 为 eager。SDAR 为 LowConfidence B32/0.9 greedy，关闭 overlap schedule 和 radix cache，正式计时保留 CUDA Graph。WildChat/LongBench SDAR 的 BS128/256 在 n33 用 2 GiB FlashInfer workspace 通过，BS32 用默认值。 [LLaDA native](release/llada_gsm/native_lane.sh) · [SDAR native](release/sdar_gsm/run_gsm_native.sh) |
 
-固定版 90 题分数是整请求成绩：每题从头到尾使用单一预算，TPF 的分子为最终交付 token。180 题图册是在同一状态下试不同预算，主指标是**当轮 MASK→token（M2T）**，不是最终交付量，也不是墙钟速度。图册以 FlowBlock W2 门控决定何时扫描 `2B`；它不替换固定版历史的 `2B` 准入或成绩。已有的[切档试验与历史交付曲线](docs/ablations/first-step-response/README.md)另列。
+```bash
+# LLaDA 服务吞吐，准备已固定版本的权重、SGLang checkout 和编译库后运行。
+python -m release.quality_recovery_20261211.llada \
+  --manifest "$MANIFEST" --checkpoint "$LLADA_CHECKPOINT" --sglang-checkout "$SGLANG_CHECKOUT" \
+  --gpu "$IDLE_GPU_UUID" --batch 64 --output "$OUT" \
+  --price-library "$PRICE_LIBRARY" --quote-extension "$QUOTE_EXTENSION"
+
+# LLaDA 固定质量的 Q64 h=0，运行后按 outputs.jsonl 的 task_id 离线评分。
+python -m release.quality_recovery_20261211.llada \
+  --manifest "$QUALITY_MANIFEST" --checkpoint "$LLADA_CHECKPOINT" --sglang-checkout "$SGLANG_CHECKOUT" \
+  --gpu "$IDLE_GPU_UUID" --batch 64 --output "$OUT" --fixed-arm q32-2b
+
+# SDAR n164 动态吞吐和固定 Q32 质量，SDAR_ROOT 与 SDAR_RUNTIME 需指向准备好的运行环境。
+bash release/quality_recovery_20261211/run_sdar.sh 0 64 "$MANIFEST" "$OUT"
+BDLM_FIXED_Q_ARM=q32 bash release/quality_recovery_20261211/run_sdar.sh 0 64 "$QUALITY_MANIFEST" "$QUALITY_OUT"
+```
+
+原生和 FOCUS 的逐档启动方法见[对照运行说明](release/quality_recovery_20261211/PROVENANCE.md#对照复现)。使用 n164 的 0/4 卡时由 GPU holder 包装负责紧接用卡和归还。后续新测试优先用 n164 的 0、4 卡。n33 使用空闲卡动态运行，测完释放。
+
+ShareGPT 原缺的 LLaDA FOCUS BS1 已补测，256 条共交付 89,357 token，全局 **52.60 tok/s**、decode CUDA **60.60 tok/s**。 [补测回执](release/quality_recovery_20261211/sharegpt-focus-llada-bs1-receipt.json)
+
+每格为 **全局 tok/s / decode CUDA tok/s**。
+
+### ShareGPT
+
+[机器可读 CSV](release/quality_recovery_20261211/sharegpt.csv)
+
+| 模型 | BS | 请求数 | Mixed-Q | FOCUS | 原生 SGLang |
+|---|---:|---:|---:|---:|---:|
+| LLaDA | 1 | 256 | 72.4 / 78.0 | 52.6 / 60.6 | 106.4 / 110.9 |
+| LLaDA | 2 | 256 | 163.8 / 182.8 | 70.5 / 82.5 | 176.3 / 188.0 |
+| LLaDA | 4 | 256 | 295.8 / 343.6 | 116.8 / 138.5 | 275.2 / 302.5 |
+| LLaDA | 8 | 256 | 527.5 / 656.3 | 215.0 / 261.6 | 411.4 / 472.0 |
+| LLaDA | 16 | 1024 | 872.0 / 1175.3 | 407.7 / 524.6 | 547.1 / 628.6 |
+| LLaDA | 32 | 1024 | 1346.9 / 2040.9 | 710.3 / 992.0 | 748.2 / 899.0 |
+| LLaDA | 64 | 1024 | 1956.2 / 3462.3 | 1172.8 / 1823.9 | 1000.5 / 1269.2 |
+| LLaDA | 128 | 1024 | 2617.2 / 5693.9 | 1599.0 / 2777.9 | 1211.6 / 1631.0 |
+| LLaDA | 256 | 1024 | 2741.5 / 6778.1 | 2130.4 / 4354.9 | 1303.0 / 1778.4 |
+| SDAR | 1 | 256 | 103.9 / 113.3 | 62.0 / 74.1 | 84.3 / 124.3 |
+| SDAR | 2 | 256 | 209.6 / 233.4 | 80.5 / 96.6 | 149.1 / 175.2 |
+| SDAR | 4 | 256 | 385.9 / 444.7 | 141.5 / 173.1 | 249.4 / 284.2 |
+| SDAR | 8 | 256 | 670.6 / 812.1 | 245.3 / 308.5 | 382.4 / 456.2 |
+| SDAR | 16 | 1024 | 1141.1 / 1490.2 | 435.8 / 590.6 | 466.4 / 559.2 |
+| SDAR | 32 | 1024 | 1661.1 / 2374.5 | 762.3 / 1141.2 | 508.4 / 614.4 |
+| SDAR | 64 | 1024 | 1847.2 / 2700.8 | 1281.8 / 2147.2 | 513.2 / 620.4 |
+| SDAR | 128 | 1024 | 1923.3 / 2866.5 | 1599.5 / 2884.9 | 520.6 / 619.8 |
+| SDAR | 256 | 1024 | 1946.3 / 2808.1 | 1871.5 / 3495.5 | 529.9 / 622.0 |
+
+### WildChat-1M
+
+[机器可读 CSV](release/quality_recovery_20261211/wildchat.csv)
+
+| 模型 | BS | 请求数 | Mixed-Q | FOCUS | 原生 SGLang |
+|---|---:|---:|---:|---:|---:|
+| LLaDA | 1 | 256 | 66.0 / 71.1 | 48.8 / 56.2 | 90.8 / 94.7 |
+| LLaDA | 2 | 256 | 146.4 / 163.2 | 75.6 / 87.7 | 154.4 / 165.0 |
+| LLaDA | 4 | 256 | 271.5 / 314.8 | 141.6 / 167.2 | 244.9 / 271.2 |
+| LLaDA | 8 | 256 | 487.3 / 605.1 | 293.3 / 361.7 | 380.2 / 441.0 |
+| LLaDA | 16 | 1024 | 780.8 / 1052.9 | 441.4 / 567.7 | 504.9 / 586.8 |
+| LLaDA | 32 | 1024 | 1233.1 / 1884.4 | 812.4 / 1155.9 | 689.8 / 844.9 |
+| LLaDA | 64 | 1024 | 1772.0 / 3180.4 | 1322.9 / 2164.9 | 924.7 / 1208.9 |
+| LLaDA | 128 | 1024 | 2350.2 / 5198.6 | 1871.8 / 3595.6 | 1109.4 / 1529.2 |
+| LLaDA | 256 | 1024 | 2468.7 / 6354.1 | 2360.6 / 5403.7 | 1206.0 / 1683.2 |
+| SDAR | 1 | 256 | 104.8 / 114.0 | 64.7 / 76.8 | 97.5 / 122.6 |
+| SDAR | 2 | 256 | 201.7 / 224.4 | 83.0 / 98.7 | 166.5 / 186.1 |
+| SDAR | 4 | 256 | 396.1 / 453.4 | 157.6 / 191.2 | 271.7 / 304.8 |
+| SDAR | 8 | 256 | 677.2 / 813.3 | 267.9 / 333.4 | 398.3 / 474.3 |
+| SDAR | 16 | 1024 | 1140.3 / 1466.7 | 463.8 / 610.0 | 474.6 / 568.5 |
+| SDAR | 32 | 1024 | 1656.7 / 2313.7 | 799.9 / 1151.9 | 518.9 / 627.7 |
+| SDAR | 64 | 1024 | 1871.2 / 2684.9 | 1313.8 / 2206.8 | 520.0 / 628.7 |
+| SDAR | 128 | 1024 | 1944.8 / 2831.2 | 1676.3 / 2970.2 | 529.2 / 627.3 |
+| SDAR | 256 | 1024 | 1909.0 / 2798.5 | 1872.2 / 3471.3 | 538.4 / 630.9 |
+
+### LongBench v1
+
+[机器可读 CSV](release/quality_recovery_20261211/longbench.csv)
+
+| 模型 | BS | 请求数 | Mixed-Q | FOCUS | 原生 SGLang |
+|---|---:|---:|---:|---:|---:|
+| LLaDA | 1 | 256 | 60.0 / 65.3 | 44.6 / 56.4 | 80.0 / 96.5 |
+| LLaDA | 2 | 256 | 131.8 / 149.9 | 87.8 / 111.9 | 125.3 / 168.1 |
+| LLaDA | 4 | 256 | 242.3 / 292.7 | 169.5 / 219.3 | 187.7 / 275.4 |
+| LLaDA | 8 | 256 | 427.4 / 571.2 | 319.2 / 428.7 | 285.2 / 465.3 |
+| LLaDA | 16 | 1024 | 674.3 / 1034.7 | 561.2 / 829.0 | 435.5 / 632.0 |
+| LLaDA | 32 | 1024 | 1009.8 / 1852.4 | 935.4 / 1518.8 | 598.8 / 898.8 |
+| LLaDA | 64 | 1024 | 1371.8 / 3113.8 | 1288.0 / 2389.1 | 804.8 / 1250.6 |
+| LLaDA | 128 | 1024 | 1653.0 / 4946.5 | 1643.0 / 3506.0 | 964.1 / 1493.6 |
+| LLaDA | 256 | 1024 | 1629.7 / 5458.9 | 1976.1 / 4806.2 | 1087.8 / 1637.4 |
+| SDAR | 1 | 256 | 119.9 / 133.1 | 61.4 / 86.1 | 70.8 / 144.2 |
+| SDAR | 2 | 256 | 232.0 / 268.7 | 119.8 / 169.7 | 127.5 / 198.2 |
+| SDAR | 4 | 256 | 428.4 / 529.6 | 233.0 / 336.8 | 204.8 / 293.7 |
+| SDAR | 8 | 256 | 698.7 / 939.5 | 403.9 / 608.3 | 270.9 / 425.0 |
+| SDAR | 16 | 1024 | 1053.9 / 1650.0 | 644.2 / 1136.8 | 342.9 / 499.0 |
+| SDAR | 32 | 1024 | 1333.8 / 2361.6 | 906.9 / 1830.0 | 402.9 / 548.8 |
+| SDAR | 64 | 1024 | 1398.0 / 2634.1 | 1057.6 / 2372.9 | 425.8 / 553.4 |
+| SDAR | 128 | 1024 | 1390.6 / 2760.0 | 1180.7 / 2787.5 | 435.6 / 555.8 |
+| SDAR | 256 | 1024 | 1290.8 / 2786.4 | 1218.8 / 2882.2 | 445.8 / 559.1 |
 
 ## 历史 30 题对照
 

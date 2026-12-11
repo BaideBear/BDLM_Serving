@@ -208,7 +208,7 @@ def measurement_count(unique_count: int, batch: int) -> int:
             f"measurement count {count} is not a multiple of batch {batch}"
         )
     tiny = batch < 16 and os.environ.get("MIXEDQ_MEASUREMENT_COUNT")
-    minimum = max(unique_count, module.MIN_REQUESTS[batch])
+    minimum = max(unique_count, module.MIN_REQUESTS.get(batch, 0))
     if not tiny and (count < minimum or count - minimum >= batch):
         raise WorkloadError(
             f"measurement count {count} is not the smallest complete-batch cover of {unique_count}"
@@ -358,10 +358,13 @@ def build_queue(workload: Workload, tokenizer, *, batch: int,
     tiny = batch < 16 and os.environ.get("MIXEDQ_MEASUREMENT_COUNT")
     if batch not in BATCHES:
         raise WorkloadError(f"batch must be one of {BATCHES}")
-    if batch < 16 and os.environ.get("MIXEDQ_WARMUP_COUNT"):
-        warmup_count = int(os.environ["MIXEDQ_WARMUP_COUNT"])
-    if warmup_count != WARMUP_REQUESTS and not (batch < 16):
-        raise WorkloadError("the registered SDAR formal warmup is exactly 256 requests")
+    warmup_override = os.environ.get("MIXEDQ_WARMUP_COUNT")
+    if warmup_override is not None:
+        warmup_count = int(warmup_override)
+    if warmup_count < 0 or (warmup_count == 0 and not os.environ.get("BDLM_FIXED_Q_ARM")):
+        raise WorkloadError("zero warmup is reserved for fixed-budget quality runs")
+    if warmup_override is None and warmup_count != WARMUP_REQUESTS and batch >= 16:
+        raise WorkloadError("the registered SDAR formal warmup is 256 requests without an override")
     if cap != CAP:
         raise WorkloadError("the formal serving cap is exactly 512 new tokens")
     count = measurement_count(workload.unique_count, batch)

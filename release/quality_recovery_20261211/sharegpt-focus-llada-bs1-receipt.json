@@ -1,0 +1,43 @@
+{
+  "algorithm_config_sha256": "2cf2bfdf0ab3e0d694b878dde3b0f5c33bb072fbecdf56a4dd5f9a96a78f5310",
+  "batch": 1,
+  "cap": 512,
+  "cluster_alias": "n33",
+  "decode_bearing_cuda_seconds": 1474.4793118400573,
+  "decode_cuda_tok_s": 60.60241014062659,
+  "end_to_end_tok_s": 52.600893384994905,
+  "focus_alpha": 1.5,
+  "gpu_index": 2,
+  "manifest_sha256": "76b23c52b70218f5e6252f1c76e393929ebd603761f9c695ff4706f796ebb5d2",
+  "measurement": {
+    "all_requested_rids_observed": true,
+    "completion_tokens": 89494,
+    "delivered_non_special": 89357,
+    "finish_reasons": {
+      "length": 119,
+      "stop": 137
+    },
+    "request_count": 256
+  },
+  "measurement_wall_seconds": 1698.773428542,
+  "model": "llada",
+  "prompt_token_audit": {
+    "cap": 512,
+    "count": 256,
+    "manifest_sha256": "",
+    "prompt_token_max": 708,
+    "prompt_token_mean": 99.3203125,
+    "prompt_token_median": 41.0,
+    "prompt_token_min": 19,
+    "prompt_token_total": 25426,
+    "required_max_total_tokens": 0,
+    "samples_sha256": "e947bad38253e4de5df5c3d7e4db3715528ea4fa3d8e4d469601f559907d1ff5"
+  },
+  "required_max_total_tokens": 16384,
+  "run_manifest_sha256": "8786de65d141e2d842b306edd43486b8537c769b595d3890d0dbd31f74453720",
+  "samples_sha256": "e947bad38253e4de5df5c3d7e4db3715528ea4fa3d8e4d469601f559907d1ff5",
+  "threshold": 0.8,
+  "tokens": 89357,
+  "upstream_commit": "277f1d158b977867425a50ed17a6218466139c9e",
+  "warmup_count": 0
+}

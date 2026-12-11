@@ -1,5 +1,12 @@
 # 单请求预算实验：共识与交接
 
+2026-12-11：质量恢复定稿与 ShareGPT、WildChat-1M、LongBench 三方矩阵见
+[主 README](../README.md#质量恢复方案)和[可离线阅读的 HTML](quality-recovery-20261211.html)。
+LLaDA 保留 10% 时间余量并采用 2B h=0；SDAR 保留软 Q 目标和 0% 时间余量，关闭新 2B 采样。
+后续新增 GPU 测试优先用 n164 的 0、4 卡，沿用紧密的 holder 交接。
+n33 在需要已固定环境或分担队列时使用空闲卡，跑完释放。
+FlashInfer workspace 按实际需要调整并记录，已经通过的测量直接复用。
+
 2026-12-08：四数据集正式测速补齐 **80/80**。最后两组是
 [SDAR MBPP BS256](../release/MBPP_PROGRESS.md)：两臂将 `mem_fraction_static`
 从 `0.80` 同步提高到 `0.835`，实际均分配 342,304 行 KV；并发上限、输出上限与
