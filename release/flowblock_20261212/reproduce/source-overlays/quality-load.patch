@@ -1,0 +1,341 @@
+diff --git a/tools/mixedq_flowblock_speed.py b/tools/mixedq_flowblock_speed.py
+--- a/tools/mixedq_flowblock_speed.py
++++ b/tools/mixedq_flowblock_speed.py
+@@ -2,14 +2,12 @@
+ 
+ import argparse
+ from contextlib import ExitStack
+-import inspect
+ import json
+ import os
+ from pathlib import Path
+ import socket
+ import subprocess
+ import sys
+-from textwrap import dedent
+ from time import perf_counter
+ from unittest.mock import patch
+ 
+@@ -18,7 +16,6 @@
+ from tools.mixedq_scheduler32 import CAP, workload
+ 
+ UPSTREAM = "8f730a2173140792a4324736efdcba27a2bdee75"
+-ATTENTION_CHUNK_MIN_CONTEXT = 2048
+ 
+ 
+ def upstream_module(source):
+@@ -92,97 +89,6 @@
+ 
+     stack.enter_context(patch.object(array, "get_generated_tokens", return_observed))
+     stack.enter_context(patch.object(upstream.ModelRunner, "__call__", timed_forward))
+-
+-
+-def attend_by_request(attention, q, k, v, mask, chunk_size, profiler):
+-    import torch
+-
+-    sdpa = torch.nn.functional.scaled_dot_product_attention
+-    if q.shape[0] <= chunk_size or k.shape[2] < ATTENTION_CHUNK_MIN_CONTEXT:
+-        k, v = attention._apply_repeat(k, v)
+-        if profiler is not None:
+-            profiler.record(attention.layer_id, q, k, mask)
+-        return sdpa(q, k, v, attn_mask=mask, dropout_p=0.0, is_causal=False)
+-
+-    if profiler is not None:
+-        raise RuntimeError("attention request tiling is incompatible with upstream attention profiling")
+-    outputs = []
+-    for start in range(0, q.shape[0], chunk_size):
+-        span = slice(start, start + chunk_size)
+-        keys, values = attention._apply_repeat(k[span], v[span])
+-        mask_chunk = mask[span] if mask is not None and mask.shape[0] > 1 else mask
+-        outputs.append(sdpa(q[span], keys, values, attn_mask=mask_chunk, dropout_p=0.0, is_causal=False))
+-        del keys, values
+-    return torch.cat(outputs)
+-
+-
+-def bound_attention_memory(stack, upstream, source, chunk_size):
+-    from dinfer.model import modeling_llada2_moe_sglang as module
+-
+-    cls = module.LLaDA2Attention
+-    original = cls.forward
+-    filename = source / "dInfer/python/dinfer/model/modeling_llada2_moe_sglang.py"
+-    if Path(inspect.getfile(original)).resolve() != filename:
+-        raise RuntimeError("attention memory tiling requires the exact upstream model")
+-
+-    code = dedent(inspect.getsource(original))
+-    original_repeat = "    k, v = self._apply_repeat(k, v)\n"
+-    original_profile = ("    profiler = FLOWBLOCK_ATTENTION_PROFILER\n"
+-                        "    if profiler is not None:\n"
+-                        "        profiler.record(self.layer_id, q, k, attention_mask)\n")
+-    original_initial = "    present_key_values = None\n"
+-    original_present = "    if use_cache:\n        present_key_values = (k, v)\n"
+-    if any(code.count(text) != 1 for text in (original_repeat, original_profile,
+-                                             original_initial, original_present)):
+-        raise RuntimeError("upstream attention ordering changed")
+-    code = code.replace(original_repeat, "").replace(original_profile, "")
+-    # Packed writeback reads only the newly evaluated tail. Keep the original
+-    # concatenation for attention, but avoid retaining every layer's full copy.
+-    code = code.replace(original_initial,
+-                        "    packed_tail_only = (use_cache and past_key_values is not None\n"
+-                        "                        and isinstance(replace_position, tuple)\n"
+-                        "                        and replace_position == (0, 0)\n"
+-                        "                        and q_len == packed_query_width\n"
+-                        "                        and past_key_values[0].shape[2] >= chunk_min_context)\n"
+-                        "    present_key_values = (k, v) if packed_tail_only else None\n")
+-    code = code.replace(original_present,
+-                        "    if use_cache and not packed_tail_only:\n        present_key_values = (k, v)\n")
+-    start = code.index("    attn_output = torch.nn.functional.scaled_dot_product_attention(\n")
+-    end = code.index("\n    attn_output = attn_output.transpose", start)
+-    code = code[:start] + "    attn_output = bounded_sdpa(self, q, k, v, attention_mask)\n" + code[end:]
+-    measured = {"request_chunk_size": chunk_size, "chunked_layer_calls": 0, "tail_only_writebacks": 0}
+-
+-    def bounded_sdpa(self, q, k, v, mask):
+-        if q.shape[0] > chunk_size and k.shape[2] >= ATTENTION_CHUNK_MIN_CONTEXT:
+-            measured["chunked_layer_calls"] += 1
+-        return attend_by_request(self, q, k, v, mask, chunk_size,
+-                                 module.FLOWBLOCK_ATTENTION_PROFILER)
+-
+-    namespace = dict(original.__globals__, bounded_sdpa=bounded_sdpa, packed_query_width=WINDOW * 32,
+-                     chunk_min_context=ATTENTION_CHUNK_MIN_CONTEXT)
+-    exec(compile(code, str(filename), "exec"), namespace)
+-    stack.enter_context(patch.object(cls, "forward", namespace["forward"]))
+-    decoder = upstream.FlowBlockJointDiffusionLLM
+-    original_writeback = decoder._packed_kv_writeback
+-
+-    def writeback(self, data, present, dst_idx, tail_start, q_len):
+-        if tail_start and present[0].shape[2] == q_len:
+-            if any(tensor.shape[2] != q_len for tensor in present):
+-                raise RuntimeError("inconsistent compact FlowBlock KV returns")
+-            tail_start = 0
+-            measured["tail_only_writebacks"] += 1
+-        return original_writeback(self, data, present, dst_idx, tail_start, q_len)
+-
+-    stack.enter_context(patch.object(decoder, "_packed_kv_writeback", writeback))
+-    return measured
+-
+-
+-def delivered_ids(row, prompt_length, eos, cap):
+-    # Upstream fills the shorter prompts' padding with the generation MASK.
+-    # Those positions are decoded and form the start of the continuation.
+-    tokens = row[prompt_length:prompt_length + cap]
+-    stop = tokens.index(eos) if eos in tokens else len(tokens)
+-    return tokens[:stop]
+ 
+ 
+ def run(source, upstream, checkpoint, corpus, batch, count, out, seed, *,
+@@ -242,10 +148,6 @@
+     clocks = {}
+     observation = {"measuring": False, "updates": [], "counts": [], "raw": [], "intervals": []}
+     native_trange = upstream.trange
+-    chunk_size = int(os.environ.get("FLOWBLOCK_LLADA_ATTENTION_REQUEST_CHUNK", "0"))
+-    if chunk_size < 0 or (chunk_size and not quality_output):
+-        raise ValueError("attention request tiling is reserved for the native quality runner")
+-    memory = None
+ 
+     def timed_trange(*values, **options):
+         if values != (0, len(inputs), batch):
+@@ -272,8 +174,6 @@
+ 
+     with ExitStack() as stack:
+         stack.enter_context(patch.object(upstream, "trange", timed_trange))
+-        if chunk_size:
+-            memory = bound_attention_memory(stack, upstream, source, chunk_size)
+         if delivery_probe:
+             observe_delivered(stack, upstream, observation, torch)
+         if m2t_probe:
+@@ -301,17 +201,17 @@
+                    capped_output_tokens=sum(min(n, CAP) for n in measured_lengths),
+                    capped_output_tokens_per_s=sum(min(n, CAP) for n in measured_lengths)/wall,
+                    batches=batches)
+-    if memory is not None:
+-        summary["attention_memory"] = memory
+     if delivery_probe:
+-        raw = [row for group in observation["raw"] for row in group.cpu().tolist()]
++        raw = [row.tolist() for group in observation["raw"] for row in group.cpu()]
+         if len(raw) != count or not observation["intervals"]:
+             raise RuntimeError("native evaluator did not expose every measured request")
+         eos = tokenizer.eos_token_id
+         special = set(tokenizer.all_special_ids) | {eos, 156895}
+         lengths, completions = [], []
+         for row, prompt in zip(raw, inputs[warm:], strict=True):
+-            delivered = delivered_ids(row, len(prompt), eos, CAP)
++            tokens = row[len(prompt):len(prompt) + CAP]
++            stop = next((i for i, token in enumerate(tokens) if token == eos), len(tokens))
++            delivered = tokens[:stop]
+             lengths.append(sum(token not in special for token in delivered))
+             if quality_output:
+                 completions.append(tokenizer.decode(delivered, skip_special_tokens=True))
+@@ -320,8 +220,7 @@
+                        delivered_output_tokens_per_s=sum(lengths)/wall,
+                        decode_forward_cuda_ms=decode_ms,
+                        decode_cuda_tokens_per_second=sum(lengths)*1000/decode_ms,
+-                       decode_forward_batches=len(observation["intervals"]),
+-                       continuation_start="unpadded_prompt_width")
++                       decode_forward_batches=len(observation["intervals"]))
+         if quality_output:
+             with (out/"first-pass.jsonl").open("x") as handle:
+                 for sample, completion in zip(samples[:count], completions, strict=True):
+diff --git a/tools/mixedq_flowblock_sdar_reference.py b/tools/mixedq_flowblock_sdar_reference.py
+--- a/tools/mixedq_flowblock_sdar_reference.py
++++ b/tools/mixedq_flowblock_sdar_reference.py
+@@ -3,7 +3,6 @@
+ import argparse
+ import functools
+ import json
+-import os
+ from pathlib import Path
+ from time import perf_counter
+ from typing import TypedDict
+@@ -20,17 +19,14 @@
+ 
+ 
+ class TimedBatcher(AuditedBatcher):
+-    def __init__(self, model, batch_size, prefill_batch_size):
++    def __init__(self, model, batch_size):
+         super().__init__(model, "sdar", batch_size)
+-        self.prefill_batch_size = prefill_batch_size
+         self.decode_intervals = []
+ 
+     def execute(self, jobs):
+         native_forward = self.model.forward
+         if not isinstance(jobs[0]["execution_cache"], TailCache):
+-            for start in range(0, len(jobs), self.prefill_batch_size):
+-                super().execute(jobs[start:start + self.prefill_batch_size])
+-            return
++            return super().execute(jobs)
+ 
+         def timed_forward(*args, **kwargs):
+             start = torch.cuda.Event(enable_timing=True)
+@@ -81,10 +77,7 @@
+     profile = profile_for("sdar")
+     config = {"confidence_threshold": profile.confidence, "editing_threshold": profile.edit,
+               "max_post_steps": profile.post_edit}
+-    prefill_batch_size = int(os.environ.get("FLOWBLOCK_SDAR_PREFILL_BATCH_SIZE", args.batch_size))
+-    if not 1 <= prefill_batch_size <= args.batch_size:
+-        raise ValueError("SDAR prefill batch size must be between one and the cohort size")
+-    driver = TimedBatcher(model, args.batch_size, prefill_batch_size)
++    driver = TimedBatcher(model, args.batch_size)
+     args.out.mkdir()
+ 
+     def one(row, ids):
+@@ -120,7 +113,6 @@
+         raise RuntimeError("the SDAR run contained no measured decode forwards")
+     result = dict(status="complete", model="sdar", method="FlowBlock W2 control + SDAR bridge",
+                   scheduling="static cohorts", batch_size=args.batch_size, request_count=len(receipts),
+-                  prefill_batch_size=prefill_batch_size,
+                   warmup_requests=0, max_new_tokens=CAP, corpus_sha256=workload.payload_sha256,
+                   wall_seconds=wall, decode_cuda_seconds=decode,
+                   requests_per_s=len(receipts)/wall, delivered_tokens=tokens,
+diff --git a/release/quality_recovery_20261211/llada.py b/release/quality_recovery_20261211/llada.py
+--- a/release/quality_recovery_20261211/llada.py
++++ b/release/quality_recovery_20261211/llada.py
+@@ -53,11 +53,6 @@
+         parser.error("head-mask gate must be a nonnegative integer or off")
+     if not args.fixed_arm and (not args.price_library or not args.quote_extension):
+         parser.error("the throughput profile requires --price-library and --quote-extension")
+-    target_override = os.environ.get("LLADA_EXPERIMENT_SOFT_Q_TARGET")
+-    if target_override is not None and (args.fixed_arm or not target_override.isascii()
+-                                       or not target_override.isdecimal() or int(target_override) < 1):
+-        parser.error("LLADA_EXPERIMENT_SOFT_Q_TARGET requires a positive dynamic budget")
+-    soft_query_target = target_override if target_override is not None else "2320"
+ 
+     os.environ.update(
+         CUDA_VISIBLE_DEVICES=args.gpu,
+@@ -159,7 +154,7 @@
+     ]
+     if not args.fixed_arm:
+         sys.argv.extend([
+-            "--atlas-index-sha256", ATLAS_INDEX, "--price-row-target", soft_query_target,
++            "--atlas-index-sha256", ATLAS_INDEX, "--price-row-target", "2320",
+             "--paired-decoder-moe-config", str(INPUTS / "moe.json"), "--probe-other-h800",
+             "--use-setwise-slot-checks", "--use-price-solver", "--use-shared-quote-menu",
+             "--native-numeric-menus", str(args.quote_extension.resolve()),
+diff --git a/release/sdar_gsm/runner_mixedq.py b/release/sdar_gsm/runner_mixedq.py
+--- a/release/sdar_gsm/runner_mixedq.py
++++ b/release/sdar_gsm/runner_mixedq.py
+@@ -104,7 +104,6 @@
+             self.forward_cuda_ms = 0.0
+             self.prefill_wall_ms = 0.0
+             self.timed = None
+-            self.q64_counts = None
+             self.advance_budget = (self.budget.advance if fixed_quality is None
+                                    else fixed_quality.advance)
+ 
+@@ -152,9 +151,6 @@
+             decision, _, events, _ = self.advance_budget(
+                 self.driver, self.policy, self.gains, reserve=True,
+             )
+-            if self.q64_counts is not None:
+-                self.q64_counts["q64_selected_requests"] += sum(action["offer"] == 64 for action in decision["actions"])
+-                self.q64_counts["q64_physical_requests"] += sum(event["Q"] == 64 for event in events)
+             if marked:
+                 probe2 = probe_clock()
+             completed = []
+@@ -283,21 +279,11 @@
+     fixed_arm = configured_arm()
+     if fixed_arm is not None and plan.warmup:
+         raise ValueError("fixed-budget quality requires MIXEDQ_WARMUP_COUNT=0")
+-    row_target = os.environ.get("SDAR_EXPERIMENT_SOFT_Q_TARGET")
+-    if row_target is not None:
+-        if fixed_arm is not None or not row_target.isascii() or not row_target.isdecimal():
+-            raise ValueError("SDAR_EXPERIMENT_SOFT_Q_TARGET requires a positive dynamic budget")
+-        row_target = int(row_target)
+-        if not 1 <= row_target <= db.runtime_row_limit:
+-            raise ValueError("experimental SDAR soft Q target exceeds the supported bounds")
+     fixed_quality = SDARFixed(fixed_arm) if fixed_arm is not None else None
+     backend_cls = _backend_class(fixed_quality)
+ 
+     def factory():
+-        policy = budget_wave.make_policy(db, plan.batch, margin_percent=headroom_percent,
+-                                         row_target=row_target)
+-        receipt["soft_query_row_target"] = policy.row_target
+-        return policy
++        return budget_wave.make_policy(db, plan.batch, margin_percent=headroom_percent)
+ 
+     def exercise_loaded(runner, config, report, bind):
+         import torch
+@@ -342,8 +328,6 @@
+         _srt_wave = _il.import_module("experiments.sdar-serving.srt_wave")
+         _srt_wave.FORWARD_EVENTS = []
+         backend.timed = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
+-        if os.environ.get("SCHEDULER_RECORD_Q64_COUNTS") == "1":
+-            backend.q64_counts = dict(q64_selected_requests=0, q64_physical_requests=0)
+         before = (backend.forward_cuda_ms, backend.prefill_wall_ms)
+         measurement = fifo.run_fifo(
+             plan.measurement_requests(), backend, max_active=plan.batch,
+@@ -356,8 +340,6 @@
+             forward_cuda_ms=pure_forward_ms,
+             decode_span_ms=backend.forward_cuda_ms-before[0],
+             prefill_wall_ms=backend.prefill_wall_ms-before[1])
+-        if backend.q64_counts is not None:
+-            captured["q64_counts"] = backend.q64_counts
+         if driver.live or backend.ledger:
+             raise RuntimeError("SDAR GSM FIFO leaked a request or KV slot")
+         captured["warmup"] = warmup
+@@ -399,8 +381,6 @@
+             measurement_t2t=captured["t2t_measurement"],
+         )
+         summary["measurement"].update(captured["decode_timing"])
+-        if "q64_counts" in captured:
+-            summary["measurement"].update(captured["q64_counts"])
+         outputs = output_rows(
+             plan,
+             captured["measurement"],
+diff --git a/experiments/sdar-serving/budget_wave.py b/experiments/sdar-serving/budget_wave.py
+--- a/experiments/sdar-serving/budget_wave.py
++++ b/experiments/sdar-serving/budget_wave.py
+@@ -132,13 +132,13 @@
+     return actions, Action(default_q, default.n_rows, 0., default.flags), quotes
+ 
+ 
+-def make_policy(timedb, batch, *, margin_percent=10, row_target=None):
++def make_policy(timedb, batch, *, margin_percent=10):
+     if margin_percent not in (0, 10, 20, 30):
+         raise ValueError("unregistered time margin")
+     edge = import_module("experiments.gemma-serving.mixedq_policy")
+     return edge.EdgeR2Policy(timedb, batch, model_block_rows=B, physical_block_scale=1,
+                              arm="include_zero" if margin_percent else "control",
+-                             latency_margin=margin_percent / 100., row_target=row_target)
++                             latency_margin=margin_percent / 100.)
+ 
+ 
+ def advance(driver, policy, gains, *, reserve=False):

@@ -1,5 +1,12 @@
 # 单请求预算实验：共识与交接
 
+2026-12-12：FlowBlock 的两个模型每次 decode forward 都为每个活跃请求计算两个完整块，
+包括未开块窗口和最后一个逻辑块右侧的填充块。开块、采样和提交遵循锁定的上游控制规则。
+ShareGPT、WildChat-1M、LongBench 的 54 个正式测速回执均通过每次参与 64 行的核验。
+[正式数据、历史质量复评、Q64 配对和集群复现入口](../release/flowblock_20261212/)。
+
+2026-12-11：FlowBlock 跨数据集使用统一默认阈值，质量运行前核对 [FlowBlock 统一参数与质量测试口径](flowblock-quality-protocol.md)。
+
 2026-12-11：质量恢复定稿与 ShareGPT、WildChat-1M、LongBench 三方矩阵见
 [主 README](../README.md#质量恢复方案)和[可离线阅读的 HTML](quality-recovery-20261211.html)。
 LLaDA 保留 10% 时间余量并采用 2B h=0；SDAR 保留软 Q 目标和 0% 时间余量，关闭新 2B 采样。

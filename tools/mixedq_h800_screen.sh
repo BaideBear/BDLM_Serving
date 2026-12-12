@@ -22,10 +22,36 @@ fi
 if [[ $entry == tools.mixedq_flowblock_speed ]]; then
   : "${FLOWBLOCK_SOURCE:?clean upstream checkout}" "${CHECKPOINT:?model checkpoint}" \
     "${WORKLOAD_CORPUS:?serving workload corpus}"
-  [[ $# == 1 && $1 =~ ^(16|32|64|128|256)$ ]]
+  [[ $# == 1 && $1 =~ ^(1|2|4|8|16|32|64|128|256)$ ]]
   [[ -r "$CHECKPOINT/config.json" && -r "$WORKLOAD_CORPUS" ]]
   CUDA_VISIBLE_DEVICES="" "$MIXEDQ_PY" -m "$entry" --source "$FLOWBLOCK_SOURCE" --check \
     >"$RESULT_DIR/preflight.log" 2>&1
+fi
+if [[ $entry == tools.mixedq_flowblock_sdar_reference ]]; then
+  : "${CHECKPOINT:?model checkpoint}" "${WORKLOAD_CORPUS:?serving workload corpus}"
+  [[ $# == 1 && $1 =~ ^[1-9][0-9]*$ ]]
+  [[ -r "$CHECKPOINT/config.json" && -r "$WORKLOAD_CORPUS" ]]
+  CUDA_VISIBLE_DEVICES="" PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" \
+    "$MIXEDQ_PY" -m "$entry" --check >"$RESULT_DIR/preflight.log" 2>&1
+fi
+if [[ $entry == tools.mixedq_flowblock_srt ]]; then
+  : "${CHECKPOINT:?model checkpoint}" "${WORKLOAD_CORPUS:?serving workload corpus}" "${SGLANG_CHECKOUT:?patched checkout}"
+  [[ $# == 2 && $1 =~ ^(llada|sdar)$ && $2 =~ ^(1|2|4|8|16|32|64|128|256)$ ]]
+  [[ -r "$CHECKPOINT/config.json" && -r "$WORKLOAD_CORPUS" ]]
+  if [[ "$1" == sdar && "$2" == 256 ]]; then
+    export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+    printf 'PYTORCH_CUDA_ALLOC_CONF=%s\n' "$PYTORCH_CUDA_ALLOC_CONF" >"$RESULT_DIR/pytorch-allocator.txt"
+  fi
+  CUDA_VISIBLE_DEVICES="" PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" \
+    "$MIXEDQ_PY" -m "$entry" --model "$1" --checkout "$SGLANG_CHECKOUT" \
+    --checkpoint "$CHECKPOINT" --check >"$RESULT_DIR/preflight.log" 2>&1
+fi
+if [[ $entry == release.quality_recovery_20261211.llada ]]; then
+  : "${CHECKPOINT:?model checkpoint}" "${WORKLOAD_CORPUS:?serving workload corpus}" "${SGLANG_CHECKOUT:?patched checkout}"
+  : "${SCHEDULER_NATIVE_PRICE_LIB:?compiled price library}" "${SCHEDULER_QUOTE_EXTENSION:?compiled quote extension}"
+  [[ $# == 1 && $1 =~ ^(1|2|4|8|16|32|64|128|256)$ ]]
+  [[ -r "$CHECKPOINT/config.json" && -r "$WORKLOAD_CORPUS" ]]
+  sha256sum "$SCHEDULER_NATIVE_PRICE_LIB" "$SCHEDULER_QUOTE_EXTENSION" >"$RESULT_DIR/libraries.sha256"
 fi
 if [[ $entry == tools.mixedq_ar_speed ]]; then
   : "${CHECKPOINT:?model checkpoint}" "${WORKLOAD_CORPUS:?serving workload corpus}"
@@ -156,15 +182,62 @@ export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}" MAX_JOBS=3
 export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
 printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
 if [[ $entry == tools.mixedq_flowblock_speed ]]; then
-  sha256sum tools/mixedq_flowblock_speed.py tools/mixedq_scheduler32.py >"$RESULT_DIR/code.sha256"
+  sha256sum tools/mixedq_flowblock_speed.py tools/mixedq_scheduler32.py \
+    bdlm_serving/methods/flowblock/profiles.py >"$RESULT_DIR/code.sha256"
   # vLLM's NVML index translation requires a numeric CUDA device selector.
   export CUDA_VISIBLE_DEVICES="$GPU" FLOWBLOCK_GPU_UUID="$uuid"
   flowblock_probe_flags=()
   [[ ${FLOWBLOCK_M2T_PROBE:-0} == 0 ]] || flowblock_probe_flags+=(--m2t-probe)
+  [[ ${FLOWBLOCK_DELIVERY_PROBE:-0} == 0 ]] || flowblock_probe_flags+=(--delivery-probe)
+  [[ ${FLOWBLOCK_QUALITY_OUTPUT:-0} == 0 ]] || flowblock_probe_flags+=(--quality-output)
+  if [[ -n ${FLOWBLOCK_WARMUP_COUNT:-} ]]; then
+    flowblock_probe_flags+=(--warmup-count "$FLOWBLOCK_WARMUP_COUNT")
+  fi
   timeout --kill-after=10s "${BACKEND_TIMEOUT:-2700}s" "$MIXEDQ_PY" -u -m "$entry" \
     --source "$FLOWBLOCK_SOURCE" --checkpoint "$CHECKPOINT" --corpus "$WORKLOAD_CORPUS" \
     --batch-size "$1" --request-count "${FLOWBLOCK_REQUEST_COUNT:-2048}" \
     --out "$RESULT_DIR/static" "${flowblock_probe_flags[@]}" >"$RESULT_DIR/flowblock.log" 2>&1
+  exit 0
+fi
+if [[ $entry == tools.mixedq_flowblock_sdar_reference ]]; then
+  sha256sum tools/mixedq_flowblock_sdar_reference.py bdlm_serving/methods/flowblock/{control,profiles}.py \
+    >"$RESULT_DIR/code.sha256"
+  flow_sdar_flags=()
+  [[ ${FLOWBLOCK_QUALITY_OUTPUT:-0} == 0 ]] || flow_sdar_flags+=(--quality-output)
+  timeout --kill-after=10s "${BACKEND_TIMEOUT:-2700}s" "$MIXEDQ_PY" -u -m "$entry" \
+    --checkpoint "$CHECKPOINT" --corpus "$WORKLOAD_CORPUS" --batch-size "$1" \
+    --request-count "${FLOWBLOCK_REQUEST_COUNT:-32}" --out "$RESULT_DIR/static" "${flow_sdar_flags[@]}" \
+    >"$RESULT_DIR/flowblock.log" 2>&1
+  exit 0
+fi
+if [[ $entry == tools.mixedq_flowblock_srt ]]; then
+  sha256sum tools/mixedq_flowblock_srt.py bdlm_serving/methods/flowblock/{w2,profiles}.py \
+    >"$RESULT_DIR/code.sha256"
+  flow_args=()
+  if [[ -n ${FLOWBLOCK_REQUEST_COUNT:-} ]]; then
+    flow_args+=(--request-count "$FLOWBLOCK_REQUEST_COUNT")
+  fi
+  if [[ -n ${FLOWBLOCK_MAX_TOTAL_TOKENS:-} ]]; then
+    flow_args+=(--max-total-tokens "$FLOWBLOCK_MAX_TOTAL_TOKENS")
+  fi
+  if [[ -n ${FLOWBLOCK_WARMUP_COUNT:-} ]]; then
+    flow_args+=(--warmup-count "$FLOWBLOCK_WARMUP_COUNT")
+  fi
+  timeout --kill-after=10s "${BACKEND_TIMEOUT:-2700}s" "$MIXEDQ_PY" -u -m "$entry" \
+    --model "$1" --checkpoint "$CHECKPOINT" --checkout "$SGLANG_CHECKOUT" \
+    --corpus "$WORKLOAD_CORPUS" --batch-size "$2" --out "$RESULT_DIR/fifo" \
+    --mem-fraction-static "${FLOWBLOCK_MEMORY_FRACTION:-.80}" "${flow_args[@]}" \
+    >"$RESULT_DIR/flowblock.log" 2>&1
+  exit 0
+fi
+if [[ $entry == release.quality_recovery_20261211.llada ]]; then
+  sha256sum release/quality_recovery_20261211/llada.py release/benchmark_queue.py \
+    >"$RESULT_DIR/code.sha256"
+  timeout --kill-after=10s "${BACKEND_TIMEOUT:-7200}s" "$MIXEDQ_PY" -u -m "$entry" \
+    --manifest "$WORKLOAD_CORPUS" --checkpoint "$CHECKPOINT" --sglang-checkout "$SGLANG_CHECKOUT" \
+    --gpu "$uuid" --batch "$1" --output "$RESULT_DIR/fifo" \
+    --price-library "$SCHEDULER_NATIVE_PRICE_LIB" --quote-extension "$SCHEDULER_QUOTE_EXTENSION" \
+    >"$RESULT_DIR/mixedq.log" 2>&1
   exit 0
 fi
 if [[ $entry == tools.mixedq_ar_speed ]]; then

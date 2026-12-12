@@ -6,6 +6,7 @@
 | LLaDA 正式实现 | [冻结还原补丁](llada-snapshot/) · [启动脚本](../experiments/fixed_batch_interp/run.sh) · [原始运行协议](../experiments/fixed_batch_edge/PROTOCOL.md) |
 | SDAR / Gemma | [SDAR 的调度、模型插件和 FIFO 启动器](../experiments/sdar-serving/) · [Gemma 的三套执行入口及验收边界](../experiments/gemma-serving/) |
 | Baseline | [上游源码和锁定版本](../third_party/README.md) · [Optimus 原生测速](../tools/mixedq_optimus_speed_matrix.sh) · [FlowBlock 静态批](../tools/mixedq_flowblock_speed.py) · [SDAR 原生 SGLang](../experiments/sdar-serving/native_sdar_sglang.py) · [Gemma 原生](../experiments/gemma-serving/native_cli.py) |
+| FlowBlock 与 Mixed-Q 2026-12-12 | [固定双块实现、正式吞吐、质量、Q64 配对与历史复评](flowblock_20261212/) |
 | 实际采样输入 | [文件、来源、字节数和 SHA-256](inputs/manifest.json)。包含三模型的 M2T 响应样本与耗时表、LLaDA/SDAR 预计算收益表；相同的 LLaDA TimeDB 引用已有文件，不重复存储。不是权重或作图占位数据。 |
 | 历史脚本和结果 | [历史实验目录](../archive/) · [单请求消融](../experiments/t2t/) · [30题 baselines](../experiments/baselines/) · [LLaDA 五方法图与原始计数](../experiments/fixed_batch_edge/) · [Gemma FIFO](../archive/gemma-serving-fifo/) |
 | 本轮时间余量 | [运行](../experiments/sdar-serving/run_margin_sweep.sh) · [EOS 修复单项](../experiments/sdar-serving/run_resident_drain_check.sh) · [汇总](../experiments/sdar-serving/collect_margin_sweep.py) · [画图](../experiments/sdar-serving/plot_margin_sweep.py) · [40 项正式结果](../archive/mixedq-margin-sweep/) · [SDAR 补位后的基线](../archive/sdar-serving-fifo/buffered/) |

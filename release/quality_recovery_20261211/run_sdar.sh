@@ -26,7 +26,9 @@ if [[ -n "${BDLM_FIXED_Q_ARM:-}" ]]; then
     [[ "$batch" == 64 ]]
     export MIXEDQ_WARMUP_COUNT=0
 else
-    if [[ "$batch" -lt 16 ]]; then export MIXEDQ_MEASUREMENT_COUNT=256; fi
+    if [[ "$batch" -lt 16 && ${BDLM_QUALITY_SPEED_QUEUE:-0} != 1 ]]; then
+        export MIXEDQ_MEASUREMENT_COUNT=256
+    fi
     if [[ "$batch" -le 64 ]]; then
         export MIXEDQ_WARMUP_COUNT=$((4 * batch))
     else

@@ -379,10 +379,11 @@ class _Driver:
                  host_fa2_metadata=False, packed_decoder_readback=False,
                  prefix_ledger=False, private_device_validation=False, decoder_forward=None,
                  unique_prompt_ownership=False, prefill_forward=None, batch_kv_reclaims=False,
-                 sealed_active_window=False):
+                 sealed_active_window=False, decoder_max_query_rows=None):
         if sealed_active_window and not (frozen and use_committed_prefix and setwise_slot_checks and reuse_read_prefix):
             raise ValueError("sealed active window requires frozen, private committed-prefix reads")
         self.sealed_active_window = sealed_active_window
+        self.decoder_max_query_rows = decoder_max_query_rows
         self.runner, self.bind, self.report = runner, bind, report
         self.decoder_forward = decoder_forward
         self.requests = runner.req_to_token_pool
@@ -829,6 +830,8 @@ class _Driver:
                             profile["reference_checked"] = True
                 else:
                     receipt = _decoder_receipt(selected, self.frozen, **options)
+                    if self.decoder_max_query_rows is not None:
+                        receipt = replace(receipt, max_query_rows=self.decoder_max_query_rows)
                     if profile is not None:
                         profile["receipt_ms"] = (perf_counter_ns()-stamp)/1e6
                     plan = build_plan(receipt, profile=profile)

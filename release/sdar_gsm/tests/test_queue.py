@@ -62,3 +62,17 @@ def test_explicit_warmup_for_serving_and_fixed_quality(tmp_path, tokenizer, fake
     monkeypatch.setenv("BDLM_FIXED_Q_ARM", "q32")
     monkeypatch.setenv("MIXEDQ_WARMUP_COUNT", "0")
     assert not build_queue(workload, tokenizer, batch=64).warmup
+
+
+def test_quality_speed_keeps_unique_pass_and_fills_only_short_large_batch_loads(monkeypatch):
+    from release import benchmark_queue
+
+    monkeypatch.setenv("BDLM_QUALITY_SPEED_QUEUE", "1")
+    assert benchmark_queue.measurement_count(164, 8) == 164
+    assert benchmark_queue.measurement_count(500, 256) == 512
+    assert benchmark_queue.measurement_count(541, 64) == 541
+    assert benchmark_queue.measurement_count(1319, 64) == 1319
+    rows = list(benchmark_queue.measurement_rows(164, 64))
+    assert len(rows) == 512
+    assert rows[163] == (163, 163, True)
+    assert rows[164] == (164, 0, False)

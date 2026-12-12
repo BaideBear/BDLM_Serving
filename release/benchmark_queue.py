@@ -17,11 +17,17 @@ def resident_kv_bound(prompt_lengths, batch, cap, *, alignment=1):
                                for n in lengths)))
 
 
+def quality_speed_queue():
+    return os.environ.get("BDLM_QUALITY_SPEED_QUEUE") == "1"
+
+
 def measurement_count(unique_count, batch):
     if type(unique_count) is not int or unique_count <= 0:
         raise ValueError("the evaluation split must be nonempty")
     if type(batch) is not int or batch not in MIN_REQUESTS:
         raise ValueError("unsupported batch")
+    if quality_speed_queue():
+        return unique_count if batch < 16 else max(unique_count, 512)
     if batch < 16 and os.environ.get("MIXEDQ_MEASUREMENT_COUNT"):
         count = int(os.environ["MIXEDQ_MEASUREMENT_COUNT"])
         if count <= 0 or count % batch:

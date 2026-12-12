@@ -53,6 +53,11 @@ def main():
         parser.error("head-mask gate must be a nonnegative integer or off")
     if not args.fixed_arm and (not args.price_library or not args.quote_extension):
         parser.error("the throughput profile requires --price-library and --quote-extension")
+    target_override = os.environ.get("LLADA_EXPERIMENT_SOFT_Q_TARGET")
+    if target_override is not None and (args.fixed_arm or not target_override.isascii()
+                                       or not target_override.isdecimal() or int(target_override) < 1):
+        parser.error("LLADA_EXPERIMENT_SOFT_Q_TARGET requires a positive dynamic budget")
+    soft_query_target = target_override if target_override is not None else "2320"
 
     os.environ.update(
         CUDA_VISIBLE_DEVICES=args.gpu,
@@ -72,10 +77,14 @@ def main():
         os.environ.setdefault(key, value)
     sys.path.insert(1, str(args.sglang_checkout.resolve() / "python"))
 
-    from release.benchmark_queue import measurement_count
-    from release.llada_gsm.workload import load_llada_tokenizer
+    from release.benchmark_queue import measurement_count, quality_speed_queue
+    from release.llada_gsm.workload import load_llada_tokenizer, load_workload
 
-    samples = json.loads(args.manifest.read_text())["samples"]
+    quality_speed = quality_speed_queue()
+    if quality_speed:
+        samples = load_workload(args.manifest, require_manifest=True).bridge_rows()
+    else:
+        samples = json.loads(args.manifest.read_text())["samples"]
     tokenizer = load_llada_tokenizer(args.checkpoint)
     prompts = []
     for index, sample in enumerate(samples):
@@ -95,8 +104,8 @@ def main():
         atlas, timedb = INPUTS / "response-llada21.json", TIMEDB / "per-batch-200/llada21/timedb.json"
         seed, cohort = 20261203, "frozen90"
     else:
-        count = 256 if batch < 16 else 1024
-        if len(samples) < count:
+        count = measurement_count(len(samples), batch) if quality_speed else (256 if batch < 16 else 1024)
+        if not quality_speed and len(samples) < count:
             parser.error(f"the throughput profile requires at least {count} samples")
         warmup = 4 * batch if batch <= 64 else 512 if batch == 256 else 256
         atlas = INPUTS / "atlas180/response-llada21-180.json"
@@ -119,10 +128,12 @@ def main():
 
     scheduler.workload = workload
     if args.fixed_arm:
-        from bdlm_serving.runtime import mixedq_request_srt as runtime
         from release.fixed_quality.policy import install_llada
 
         install_llada(scheduler, args.fixed_arm)
+    if args.fixed_arm or quality_speed:
+        from bdlm_serving.runtime import mixedq_request_srt as runtime
+
         base_driver = runtime._Driver
 
         class CaptureDriver(base_driver):
@@ -148,7 +159,7 @@ def main():
     ]
     if not args.fixed_arm:
         sys.argv.extend([
-            "--atlas-index-sha256", ATLAS_INDEX, "--price-row-target", "2320",
+            "--atlas-index-sha256", ATLAS_INDEX, "--price-row-target", soft_query_target,
             "--paired-decoder-moe-config", str(INPUTS / "moe.json"), "--probe-other-h800",
             "--use-setwise-slot-checks", "--use-price-solver", "--use-shared-quote-menu",
             "--native-numeric-menus", str(args.quote_extension.resolve()),
@@ -161,7 +172,7 @@ def main():
         ])
     scheduler.main()
 
-    if args.fixed_arm:
+    if args.fixed_arm or quality_speed:
         ordered = {}
         for rid, value in captured.items():
             match = re.fullmatch(r"fifo-(\d+)-task-(\d+)", rid)
@@ -176,7 +187,7 @@ def main():
                     **value,
                 }
         if set(ordered) != set(range(len(samples))):
-            raise RuntimeError("fixed quality output is missing first-pass responses")
+            raise RuntimeError("the quality first pass is missing responses")
         with (args.output / "outputs.jsonl").open("x", encoding="utf-8") as stream:
             for key in sorted(ordered):
                 print(json.dumps(ordered[key], separators=(",", ":")), file=stream)

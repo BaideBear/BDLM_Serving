@@ -520,6 +520,19 @@ def test_bounds_duplicate_ids_and_batch_width_are_rejected():
         q_tiers(256)
 
 
+def test_bounded_receipt_packs_a_full_256_request_flowblock_window():
+    requests = tuple(
+        _request(f"r{index}", 64, range(64), block_start=0, slot_base=64 * index,
+                 tail_state=TailState.OPEN)
+        for index in range(256)
+    )
+    receipt = _receipt(*requests, setwise_slot_checks=True)
+    with pytest.raises(PlanLimitExceeded, match="row limit"):
+        build_plan(receipt)
+    plan = build_plan(dataclasses.replace(receipt, max_query_rows=256 * 2 * 32))
+    assert (len(plan.groups), plan.flat_size) == (512, 16384)
+
+
 def test_schema_is_frozen_and_normalizes_sequences_to_tuples():
     request = _request("r", 4, range(5, 9), block_start=5)
     assert isinstance(request.query_positions, tuple)

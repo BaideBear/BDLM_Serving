@@ -1,0 +1,74 @@
+diff --git a/experiments/sdar-serving/atlas_sampler.py b/experiments/sdar-serving/atlas_sampler.py
+index 5e230746..51a17b3b 100644
+--- a/experiments/sdar-serving/atlas_sampler.py
++++ b/experiments/sdar-serving/atlas_sampler.py
+@@ -55,6 +55,7 @@ def digest(value):
+ 
+ class AtlasRequest:
+     frozen_mixedq = False
++    allow_new_joint = True
+ 
+     def __init__(self, backend, prompt, *, cap, mask_id, eos_ids, special_ids=()):
+         if (not prompt or mask_id in prompt or cap < 1 or not eos_ids
+@@ -111,6 +112,8 @@ class AtlasRequest:
+     def _compute_menu(self):
+         if self.done:
+             return []
++        if not self.allow_new_joint:
++            return list(MENU)
+         successor = self.head + B
+         room = successor + B <= self.end
+         resident = successor in self.opened
+diff --git a/experiments/sdar-serving/srt_wave.py b/experiments/sdar-serving/srt_wave.py
+index 9b0e3a61..20662f0a 100644
+--- a/experiments/sdar-serving/srt_wave.py
++++ b/experiments/sdar-serving/srt_wave.py
+@@ -127,6 +127,7 @@ class ServingRequest:
+                else _atlas.FrozenAtlasRequest)
+         self.controller = cls(self.backend, self.spec.prompt_ids, cap=self.spec.max_new_tokens,
+                               mask_id=self.mask_id, eos_ids=(151645, 151643), special_ids=self.special_ids)
++        self.controller.allow_new_joint = environ.get("SDAR_SINGLE_BLOCK") != "1"
+         if self.backend.pending is not None:
+             raise RuntimeError("paid prefill was not consumed")
+ 
+diff --git a/experiments/sdar-serving/test_budget_wave.py b/experiments/sdar-serving/test_budget_wave.py
+index f5d63187..17751070 100644
+--- a/experiments/sdar-serving/test_budget_wave.py
++++ b/experiments/sdar-serving/test_budget_wave.py
+@@ -96,3 +96,21 @@ def test_eos_resident_writeback_keeps_original_rows_and_price(monkeypatch):
+     assert (default.rows, default.flags) == (32, budget.TAIL)
+     assert state.select(64).rows == tuple(sorted(c.dirty)[:32])
+     assert not state.select(64).sampled
++
++
++def test_single_block_serving_blocks_joint_sampling_but_pays_resident_eos_debt(monkeypatch):
++    monkeypatch.setenv("SDAR_SINGLE_BLOCK", "1")
++    state = Driver(resident_eos_drain=True).live[0].state
++    ctrl = state.controller
++    ctrl.gate = dict(head=32, complete=True, fired=True)
++    assert tuple(ctrl.menu()) == (4, 8, 16, 32)
++
++    ctrl.opened.add(64)
++    ctrl.ids[32] = ctrl.primary_eos_id
++    ctrl.eos_stop = 33
++    ctrl.dirty.update((32, 64))
++    ctrl.backend.bank.initialized.update(ctrl.dirty)
++    actions, default, quotes = budget.menu_for(state, Gains())
++    assert actions == [default] and list(quotes) == [64]
++    assert (default.rows, default.gain, default.flags) == (2, 0., budget.TAIL | budget.DRAIN)
++    assert quotes[64].rows == (32, 64) and not quotes[64].sampled
+diff --git a/release/sdar_gsm/run_gsm_mixedq.sh b/release/sdar_gsm/run_gsm_mixedq.sh
+index d8fe20b3..6c991350 100755
+--- a/release/sdar_gsm/run_gsm_mixedq.sh
++++ b/release/sdar_gsm/run_gsm_mixedq.sh
+@@ -19,6 +19,10 @@ export PATH="$runtime/venv/bin:$CUDA_HOME/bin:$deps/bin:$PATH"
+ export PYTHONPATH="$src:$workload_dir:$model:$checkout/python:$deps/lib/python3.12/site-packages"
+ export SGLANG_EXTERNAL_MODEL_PACKAGE=mixedq_sdar_models
+ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
++export SDAR_SINGLE_BLOCK="${SDAR_SINGLE_BLOCK:-1}"
++export SDAR_GC_OFF="${SDAR_GC_OFF:-1}" SDAR_FAST_VALIDATE="${SDAR_FAST_VALIDATE:-1}"
++export SCHEDULER_SDAR_FAST="${SCHEDULER_SDAR_FAST:-1}" SCHEDULER_SDAR_BATCH_SAMPLE="${SCHEDULER_SDAR_BATCH_SAMPLE:-1}"
++export SDAR_LAZY_QUOTE="${SDAR_LAZY_QUOTE:-1}" SDAR_PLAN_DP="${SDAR_PLAN_DP:-0}"
+ unset CXX LD_LIBRARY_PATH
+ args=(--workload "$workload" --checkpoint "$root/models/SDAR-8B-Chat-b32"
+       --checkout "$checkout" --batch "$bs" --cap 512

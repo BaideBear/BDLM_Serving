@@ -71,6 +71,7 @@ def add_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--mem-fraction-static", type=float, default=0.80)
     parser.add_argument("--max-total-tokens", type=int)
     parser.add_argument("--seed", type=int, default=20261206)
+    parser.add_argument("--warmup-count", type=int, default=0)
     parser.add_argument("--validate-only", action="store_true")
 
 
@@ -101,6 +102,11 @@ def load_workload(path: Path, expected_file_sha: str | None) -> dict:
         raise ValueError(f"manifest file SHA mismatch: {file_sha}")
     manifest = json.loads(blob)
     samples = manifest.get("samples")
+    if manifest.get("schema") == "other-scoring-workload/v1":
+        from release.eval_manifest import checked
+
+        if checked(path, manifest):
+            return manifest
     if manifest.get("schema") == "gsm8k-workload/v1":
         if not isinstance(samples, list) or not samples:
             raise ValueError("GSM8K manifest has no samples")
@@ -223,6 +229,7 @@ def write_outputs(
     expected_rids: list[str],
     task_ids: list[str],
     seeds: list[int],
+    first_pass_count: int | None = None,
 ) -> dict:
     completion_tokens = 0
     delivered = 0
@@ -264,6 +271,8 @@ def write_outputs(
                 "completion_tokens": engine_tokens,
                 "finish_reason": reason,
             }
+            if first_pass_count is not None:
+                row["first_pass"] = index < first_pass_count
             handle.write(
                 json.dumps(row, separators=(",", ":"), ensure_ascii=False) + "\n"
             )
@@ -306,6 +315,8 @@ def run_validate(args: argparse.Namespace) -> Audit:
 
 
 def run_native(args: argparse.Namespace) -> None:
+    if args.warmup_count < 0:
+        raise ValueError("warmup count must be nonnegative")
     if not args.output:
         raise ValueError("--output is required outside --validate-only")
     if args.output.exists():
@@ -316,6 +327,14 @@ def run_native(args: argparse.Namespace) -> None:
     tokenizer = load_tokenizer(args.checkpoint, args.model)
     input_ids, audit = encode_workload(manifest, tokenizer, args.model)
     samples = manifest["samples"]
+    first_pass_count = None
+    if os.environ.get("BDLM_QUALITY_SPEED_QUEUE") == "1":
+        from release.benchmark_queue import measurement_rows
+
+        first_pass_count = len(samples)
+        indices = [index for _, index, _ in measurement_rows(first_pass_count, args.batch)]
+        input_ids = [input_ids[i] for i in indices]
+        samples = [samples[i] for i in indices]
     if args.smoke:
         input_ids, samples = input_ids[:2], samples[:2]
     rids = [
@@ -375,7 +394,7 @@ def run_native(args: argparse.Namespace) -> None:
         "batch": args.batch,
         "request_count": len(input_ids),
         "diagnostic_only": args.smoke,
-        "warmup_count": 0,
+        "warmup_count": args.warmup_count,
         "algorithm": "LowConfidence",
         "repeat_block_stop": False,
         "cap": EXPECTED_CAP,
@@ -387,6 +406,11 @@ def run_native(args: argparse.Namespace) -> None:
     engine = None
     try:
         engine = ObservedEngine(**dataclass_asdict(server_args))
+        if args.warmup_count:
+            warm = [input_ids[i % len(input_ids)] for i in range(args.warmup_count)]
+            engine.generate(input_ids=warm, rid=[f"focus-warmup-{i}" for i in range(len(warm))],
+                            sampling_params=[dict(SAMPLING) for _ in warm])
+            finish_native(args.output, "warmup", require_focus=False)
         if os.environ.get("FOCUS_PROFILE_RANGE") == "1":
             import torch as _t
             _t.cuda.cudart().cudaProfilerStart()
@@ -445,6 +469,7 @@ def run_native(args: argparse.Namespace) -> None:
         rids,
         [row["task_id"] for row in samples],
         [int(row["seed"]) for row in samples],
+        first_pass_count=first_pass_count,
     )
     if not measurement["all_requested_rids_observed"]:
         raise RuntimeError("missing measured requests")

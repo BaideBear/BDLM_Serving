@@ -1067,11 +1067,21 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         fa2_reuse = DecoderFA2Workspace(runner.device)
         fa2_setup_ms = elapsed(mark)
     capacity = driver.available()
-    if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
+    finite = request_count is not None
+    required_kv = n * (max(len(p) for _, p in prompts) + CAP)
+    kv_admission_policy = "max prompt per request"
+    if finite and required_kv > capacity["kv_slots"]:
+        from release.benchmark_queue import quality_speed_queue, resident_kv_bound
+
+        if quality_speed_queue():
+            prompt_lengths = (len(prompt) for _, prompt in islice(cycle(prompts), request_count))
+            required_kv = resident_kv_bound(prompt_lengths, n, CAP, alignment=B)
+            kv_admission_policy = "largest live subset at full cap"
+    if n > capacity["request_rows"] or required_kv > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
     if n*B > policy.db.config["runtime_row_limit"]:
         raise ValueError("FIFO cannot admit even one full head block per request under the row cap")
-    finite = request_count is not None
+    record_q64_counts = finite and os.environ.get("SCHEDULER_RECORD_Q64_COUNTS") == "1"
     if finite and (request_count < 2*n or complete_first_cycle or delayed_prefill or mixed_prefill
                    or inspect_wave or replay_rounds or trace_retention != "events"):
         raise ValueError("fixed-count runs require compact traces and standalone dynamic refill")
@@ -1730,13 +1740,17 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                     raise RuntimeError("fixed FIFO did not fill its available request rows")
                 if driver.physical_forwards-original_forwards != 1+len(prefill_q):
                     raise RuntimeError("finite FIFO physical forwards differ from the decoder and prefill ledger")
-                rounds.append(dict(round=i+1, n_actual=len(ready), remaining_at_start=remaining,
-                                   actual_Q=sum(r["actual_rows"] for r in chosen),
-                                   M2T=sum(r["m2t"] for r in chosen), committed=new_tokens,
-                                   prefill_F=len(prefill_q)+(len(initial_prefill_q) if i == 0 else 0),
-                                   prefill_Q=total_prompt_q+(sum(initial_prefill_q) if i == 0 else 0),
-                                   forward_cuda_ms=timing["forward_cuda_ms"], prefill_ms=prefill_ms,
-                                   completed=len(finished), fallback=selection["fallback_reason"]))
+                receipt = dict(round=i+1, n_actual=len(ready), remaining_at_start=remaining,
+                               actual_Q=sum(r["actual_rows"] for r in chosen),
+                               M2T=sum(r["m2t"] for r in chosen), committed=new_tokens,
+                               prefill_F=len(prefill_q)+(len(initial_prefill_q) if i == 0 else 0),
+                               prefill_Q=total_prompt_q+(sum(initial_prefill_q) if i == 0 else 0),
+                               forward_cuda_ms=timing["forward_cuda_ms"], prefill_ms=prefill_ms,
+                               completed=len(finished), fallback=selection["fallback_reason"])
+                if record_q64_counts:
+                    receipt["q64_selected_requests"] = sum(row["offer"] == 64 for row in chosen)
+                    receipt["q64_physical_requests"] = sum(row["actual_rows"] == 64 for row in chosen)
+                rounds.append(receipt)
                 for request in finished:
                     rid = request["rid"]
                     if rid in finite_completed:
@@ -1816,6 +1830,8 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             prefill_ms=sum(r["prefill_ms"] for r in rounds), initial_ms=initial_ms,
             active_hist=dict(Counter(r["n_actual"] for r in rounds)),
             occupancy_when_work_remains=dict(Counter(r["n_actual"] for r in rounds if r["remaining_at_start"] >= n)),
+            kv_admission_policy=kv_admission_policy, kv_admission_required_tokens=required_kv,
+            kv_admission_available_tokens=capacity["kv_slots"],
             fallback_waves=sum(r["fallback"] is not None for r in rounds), allocator_restored=True)
 
     trace_unpack_ms = 0.

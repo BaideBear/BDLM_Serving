@@ -43,7 +43,10 @@ fi
 if [[ ${SDAR_ALLOW_CAPACITY_OVERFLOW:-0} == 1 ]]; then
     args+=(--allow-capacity-overflow)
 fi
-if [[ ${SDAR_PAIRED_FIFO_KV_POOL:-0} == 1 ]]; then
+if [[ -n ${SDAR_BS256_KV_POOL:-} ]]; then
+    [[ "$bs" == 256 && "$SDAR_BS256_KV_POOL" =~ ^[0-9]+$ ]]
+    args+=(--bs256-kv-pool "$SDAR_BS256_KV_POOL")
+elif [[ ${SDAR_PAIRED_FIFO_KV_POOL:-0} == 1 ]]; then
     args+=(--paired-fifo-kv-pool)
 fi
 "$runtime/venv/bin/python" -m release.phase_gate measure -- \

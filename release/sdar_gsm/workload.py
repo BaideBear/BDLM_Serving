@@ -203,6 +203,8 @@ def measurement_count(unique_count: int, batch: int) -> int:
     count = fn(unique_count, batch)
     if type(count) is not int or count <= 0:
         raise WorkloadError("release.benchmark_queue.measurement_count returned a nonpositive integer")
+    if os.environ.get("BDLM_QUALITY_SPEED_QUEUE") == "1":
+        return count
     if count % batch:
         raise WorkloadError(
             f"measurement count {count} is not a multiple of batch {batch}"

@@ -4,6 +4,8 @@
 
 [HTML 报告](docs/quality-recovery-20261211.html) · [数据与运行身份](release/quality_recovery_20261211/) · [完整发布入口](release/README.md) · [研究交接](docs/research-handoff.md)
 
+[2026-12-12 实验归档](release/flowblock_20261212/)包含固定双块 FlowBlock、四个质量负载的 Mixed-Q 吞吐与评分、历史质量复评、Q64 软预算配对和复现入口。
+
 ## 质量恢复方案
 
 Mixed-Q 在每轮对各请求的合法预算报价，使用收益表预测 MASK→token（M2T），用 TimeDB 给整波的实际行数与阶段定价。调度器在软 Q 目标和时间预算内选档，合并执行一次物理 decoder forward。`q` 是报价预算，实际计算行数由 MASK、冷 KV、脏 KV 与收尾债务决定。

@@ -1,0 +1,28 @@
+--- a/run_sharegpt_speed_v2.py
++++ b/run_sharegpt_speed_v2.py
+@@ -10,6 +10,7 @@
+ os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
+ os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+ os.environ.setdefault("BDLM_2B_HEAD_MASK_GATE", "0")
++os.environ["SCHEDULER_PRICE_TIME_HEADROOM"] = "1.10"
+ os.environ.setdefault("HF_HUB_OFFLINE", "1")
+ os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+ os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+@@ -68,4 +69,17 @@
+       "--paired-counted-menu", str(CODE / "price_bracket/libmixedq_price.so")]
+      if os.environ.get("SG_FAST") == "price" else []) + [
+ ]
++if os.environ.get("SG_FAST", "full") == "full":
++    sys.argv.extend([
++        "--native-budget-validator",
++        "--packed-paid-head",
++        "--use-read-ownership",
++        "--compact-decoder-audit",
++        "--unique-prompt-ownership",
++        "--freeze-startup-gc",
++    ])
++    os.environ["SCHEDULER_HOST_KV_LEASES"] = "1"
++    os.environ["SCHEDULER_DEFER_LAST_PROMPT_CHECK"] = "1"
++    os.environ["SCHEDULER_COMPACT_PRIVATE_OWNERSHIP"] = "1"
++    os.environ["SCHEDULER_PRIVATE_SLOT_PREFIX"] = "1"
+ scheduler.main()

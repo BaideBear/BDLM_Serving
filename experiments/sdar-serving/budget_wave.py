@@ -132,13 +132,13 @@ def menu_for(state, gains):
     return actions, Action(default_q, default.n_rows, 0., default.flags), quotes
 
 
-def make_policy(timedb, batch, *, margin_percent=10):
+def make_policy(timedb, batch, *, margin_percent=10, row_target=None):
     if margin_percent not in (0, 10, 20, 30):
         raise ValueError("unregistered time margin")
     edge = import_module("experiments.gemma-serving.mixedq_policy")
     return edge.EdgeR2Policy(timedb, batch, model_block_rows=B, physical_block_scale=1,
                              arm="include_zero" if margin_percent else "control",
-                             latency_margin=margin_percent / 100.)
+                             latency_margin=margin_percent / 100., row_target=row_target)
 
 
 def advance(driver, policy, gains, *, reserve=False):

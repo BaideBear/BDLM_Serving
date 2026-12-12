@@ -1,0 +1,185 @@
+{
+  "status": "complete",
+  "scores": {
+    "flowblock-original-llada-gsm8k": {
+      "dataset": "gsm8k",
+      "samples": 1319,
+      "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+      "first_pass_outputs_sha256": "d29ed5567abd612615f7bbbba6799c573a480790cbe3082c8dd4dcf7866d1211",
+      "correct": 1174,
+      "samples_sha256": "d5cb55be44fc7fbb94e91a043a62fdc15758e439a0e17ca4c02c326608ccc888",
+      "scorer": {
+        "entrypoint": "is_correct",
+        "execution": "offline-only",
+        "file": "dataset.py",
+        "sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197",
+        "url": "https://raw.githubusercontent.com/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/dataset.py"
+      },
+      "score_receipt_sha256": "f595b641970ad7f3cc46637fa1af973cb23e2b5c5cdc6abd283e6d5366fd5d6b"
+    },
+    "focus-llada-gsm8k": {
+      "dataset": "gsm8k",
+      "samples": 1319,
+      "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+      "first_pass_outputs_sha256": "2a942a12868299303df03e5737f0afe26656ae21aa578ae7a9dbe43267fd7904",
+      "correct": 723,
+      "samples_sha256": "d5cb55be44fc7fbb94e91a043a62fdc15758e439a0e17ca4c02c326608ccc888",
+      "scorer": {
+        "entrypoint": "is_correct",
+        "execution": "offline-only",
+        "file": "dataset.py",
+        "sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197",
+        "url": "https://raw.githubusercontent.com/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/dataset.py"
+      },
+      "score_receipt_sha256": "81eeeacb5749b2f2d96a467160af2f4ed01017be437c5099095f9916f9e02534"
+    },
+    "flowblock-original-llada-humaneval": {
+      "dataset": "humaneval",
+      "samples": 164,
+      "manifest_sha256": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
+      "first_pass_outputs_sha256": "9925220214a690993a6011d72a78b1357a525c1fe7872ed71d3176821702ecd8",
+      "raw_pass": 0,
+      "audit_pass": 122,
+      "scorer_sha256": "56fc4972a172b72c2480e1dd135495623c9f24ec815e6c50a28ebb3f021a5aab",
+      "score_receipt_sha256": "d89761e8b55913ed9a6aeef235377f55b620276fccffb920068c8825f087cb7a"
+    },
+    "focus-llada-humaneval": {
+      "dataset": "humaneval",
+      "samples": 164,
+      "manifest_sha256": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
+      "first_pass_outputs_sha256": "baafbc0f9d54836df71994239464eaba61d912b905cafdd116607b9a13d79ff7",
+      "raw_pass": 0,
+      "audit_pass": 125,
+      "scorer_sha256": "56fc4972a172b72c2480e1dd135495623c9f24ec815e6c50a28ebb3f021a5aab",
+      "score_receipt_sha256": "391dd8fef00d88e6d2ed69612e6381e7bd6a76f4cc16317dc90ca2f7026b8f86"
+    },
+    "flowblock-original-llada-mbpp": {
+      "dataset": "mbpp",
+      "samples": 500,
+      "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
+      "first_pass_outputs_sha256": "253d19cefd25a5ca0d6d9d11bc910a8ac233e00dcf9efa9940cb4082c7ade5ff",
+      "raw_pass": 1,
+      "audit_pass": 302,
+      "scorer_sha256": "56fc4972a172b72c2480e1dd135495623c9f24ec815e6c50a28ebb3f021a5aab",
+      "score_receipt_sha256": "7f829c16d1ccdff3077633cf6f347ccc61b2e8c16f40b15f8cedd3d0e5b8905e"
+    },
+    "focus-llada-mbpp": {
+      "dataset": "mbpp",
+      "samples": 500,
+      "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
+      "first_pass_outputs_sha256": "a8db84a6998a90958108d82aefbbfc9d148d5c4039fa54293048a3ba39c6d7d7",
+      "raw_pass": 0,
+      "audit_pass": 278,
+      "scorer_sha256": "56fc4972a172b72c2480e1dd135495623c9f24ec815e6c50a28ebb3f021a5aab",
+      "score_receipt_sha256": "cf8533f9ec0ab28b765294e5b59d1d2bc7f7749c18f6a394d4b7a49964b268c2"
+    },
+    "flowblock-original-llada-ifeval": {
+      "dataset": "ifeval",
+      "samples": 541,
+      "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+      "first_pass_outputs_sha256": "9fe98d359746572c9d0c7cc4de731bdabdbb6e90264dbfceeb839adc09ea951e",
+      "prompt_strict": 415,
+      "prompt_loose": 429,
+      "score_receipt_sha256": "f5f2b470a73c10f29d825dd735437dc0c8da6345700acccd60470ab04311bbea"
+    },
+    "focus-llada-ifeval": {
+      "dataset": "ifeval",
+      "samples": 541,
+      "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+      "first_pass_outputs_sha256": "a3867c039021e0895580b2e8755d7b1341636162e8e2d34a4c89517bd3ab1723",
+      "prompt_strict": 411,
+      "prompt_loose": 423,
+      "score_receipt_sha256": "f78a94c4cb3da1bc459e283e05f1c437e26d670302edccbbc40a7da69e5b7a94"
+    },
+    "flowblock-original-sdar-gsm8k": {
+      "dataset": "gsm8k",
+      "samples": 1319,
+      "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+      "first_pass_outputs_sha256": "3bae633c11ccd10ef8c789be773ada8cb82d51e6b7329a9e4166908e4fc403f5",
+      "correct": 30,
+      "samples_sha256": "d5cb55be44fc7fbb94e91a043a62fdc15758e439a0e17ca4c02c326608ccc888",
+      "scorer": {
+        "entrypoint": "is_correct",
+        "execution": "offline-only",
+        "file": "dataset.py",
+        "sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197",
+        "url": "https://raw.githubusercontent.com/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/dataset.py"
+      },
+      "score_receipt_sha256": "eedf4776b5ecc49ce3ec6ecbc42f08e8eb5b87bdcc78a2e46d695fc5ff854626"
+    },
+    "focus-sdar-gsm8k": {
+      "dataset": "gsm8k",
+      "samples": 1319,
+      "manifest_sha256": "ba52bb195a5d47a06d48895b994b453e5e898d2c5fb69171cc2e0404f8826d67",
+      "first_pass_outputs_sha256": "9cf49148e094c8931704acb0f74d7da3627545fa605c0a070843864adb2cad7f",
+      "correct": 295,
+      "samples_sha256": "d5cb55be44fc7fbb94e91a043a62fdc15758e439a0e17ca4c02c326608ccc888",
+      "scorer": {
+        "entrypoint": "is_correct",
+        "execution": "offline-only",
+        "file": "dataset.py",
+        "sha256": "c22b81bccaaebfd1123be296e8b3c3dca3ddc704c46b70bf4a50603bb627e197",
+        "url": "https://raw.githubusercontent.com/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/dataset.py"
+      },
+      "score_receipt_sha256": "9f907c39a2b57ef71c537f3c2c3b5056baf01de0785c3df82363199d37417dd4"
+    },
+    "flowblock-original-sdar-humaneval": {
+      "dataset": "humaneval",
+      "samples": 164,
+      "manifest_sha256": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
+      "first_pass_outputs_sha256": "453d17f859c9f365160cea748f8940721a57a75df373792ee176127b26031ac1",
+      "raw_pass": 13,
+      "audit_pass": 14,
+      "scorer_sha256": "56fc4972a172b72c2480e1dd135495623c9f24ec815e6c50a28ebb3f021a5aab",
+      "score_receipt_sha256": "c53ef600e72ee377109bddd9ef82ace33c2a388f41f248a273e43d24fbd6d5f4"
+    },
+    "focus-sdar-humaneval": {
+      "dataset": "humaneval",
+      "samples": 164,
+      "manifest_sha256": "4f4ab2c0b81f07a052e48020d7afb9402df89cae337d83786e92ac5a50bb331f",
+      "first_pass_outputs_sha256": "149816cabe7b0195b1ffb35154a59168ea674688742b480b777656ee7d53e1b3",
+      "raw_pass": 80,
+      "audit_pass": 122,
+      "scorer_sha256": "56fc4972a172b72c2480e1dd135495623c9f24ec815e6c50a28ebb3f021a5aab",
+      "score_receipt_sha256": "a5e3104b0909b166556af6097708d980bafb8459d9e55b694e3744e44803b536"
+    },
+    "flowblock-original-sdar-mbpp": {
+      "dataset": "mbpp",
+      "samples": 500,
+      "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
+      "first_pass_outputs_sha256": "f74de8b0547279a51889b72f139497828ff478f5ef432eb8e60fafa7c77aec9f",
+      "raw_pass": 1,
+      "audit_pass": 3,
+      "scorer_sha256": "56fc4972a172b72c2480e1dd135495623c9f24ec815e6c50a28ebb3f021a5aab",
+      "score_receipt_sha256": "557d7582f2f6d7965935d017d20d56f8ecf4bd02d03724ce009565144141b29d"
+    },
+    "focus-sdar-mbpp": {
+      "dataset": "mbpp",
+      "samples": 500,
+      "manifest_sha256": "3a5982a2f4308b392eae4336006b3611c296303b9dc026f7335e7ae603a8d621",
+      "first_pass_outputs_sha256": "d251fe1529d6eab8671c222d72a87fa4aea3f5fcbf19b2b555f40f05f6804df6",
+      "raw_pass": 2,
+      "audit_pass": 101,
+      "scorer_sha256": "56fc4972a172b72c2480e1dd135495623c9f24ec815e6c50a28ebb3f021a5aab",
+      "score_receipt_sha256": "b478083513fada8d3d7338580a138a2ff07f6d35c045215cf0e4a1709ddc0646"
+    },
+    "flowblock-original-sdar-ifeval": {
+      "dataset": "ifeval",
+      "samples": 541,
+      "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+      "first_pass_outputs_sha256": "e4315337f4a70e5cf2f856482d94ff92410d5a81405a2338aaf25537d5a6782e",
+      "prompt_strict": 170,
+      "prompt_loose": 185,
+      "score_receipt_sha256": "09d18b90f949a92ae5e2ce944e9ec9f9eff9401690477aef7643dec20b1e4a6e"
+    },
+    "focus-sdar-ifeval": {
+      "dataset": "ifeval",
+      "samples": 541,
+      "manifest_sha256": "dfee736950f4e5193ce6b5db3968ef9d2949a92c5179c1b9c935074937c70f11",
+      "first_pass_outputs_sha256": "325fa545df3d9afcbc3f4076a002920d444850ce3630fa017c862239c1e34e55",
+      "prompt_strict": 312,
+      "prompt_loose": 332,
+      "score_receipt_sha256": "36c60864f30db5dba316772a4c1809572c35c715d104a98b6db16f9fdae01062"
+    }
+  }
+}

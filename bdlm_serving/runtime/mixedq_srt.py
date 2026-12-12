@@ -48,7 +48,10 @@ def bind_private_layout(forward_batch, layout, backend, *, hq=16, hkv=4, dim=128
 
 def prompt_prefill_end(state):
     end = getattr(state, "prefill_end", state.origin)
-    if end != state.origin and end != state.origin // 32 * 32:
+    aligned = state.origin // 32 * 32
+    if getattr(state, "prefill_min_block", False):
+        aligned = max(32, aligned)
+    if end != state.origin and end != aligned:
         raise ValueError("partial prompt prefill must end at the last full B32 block")
     return end
 

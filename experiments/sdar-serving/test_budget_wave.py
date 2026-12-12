@@ -80,6 +80,21 @@ def test_wrong_planner_cost_or_rid_is_rejected_before_paid_forward():
     assert driver.physical_forwards == 0
 
 
+def test_soft_row_target_can_admit_a_legal_single_block_with_zero_time_margin():
+    state = wave.ServingRequest(RequestSpec("r", (7,) * 32, 32, 512), 4, "cpu")
+    state.finish_prefill(32)
+    actions, safe, _ = budget.menu_for(state, Gains())
+    db = edge.StaticTimeDB([edge.TimeSample(1, q, 10.0) for q in (4, 8, 16, 32)],
+                           runtime_row_limit=64)
+    baseline = budget.make_policy(db, 1, margin_percent=0)
+    expanded = budget.make_policy(db, 1, margin_percent=0, row_target=32)
+    assert baseline.latency_margin == expanded.latency_margin == 0
+    first = baseline.plan_menus([actions], quoted_defaults=[safe])
+    second = expanded.plan_menus([actions], quoted_defaults=[safe])
+    assert first["row_limit"] == 9 and first["actions"][0]["offer"] in (4, 8)
+    assert (second["row_limit"], second["actions"][0]["offer"]) == (32, 32)
+
+
 def test_eos_resident_writeback_keeps_original_rows_and_price(monkeypatch):
     monkeypatch.delenv("SDAR_RESIDENT_EOS_DRAIN", raising=False)
     state = Driver(resident_eos_drain=True).live[0].state

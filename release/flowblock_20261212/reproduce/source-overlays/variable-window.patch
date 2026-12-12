@@ -1,0 +1,664 @@
+diff --git a/bdlm_serving/methods/flowblock/w2.py b/bdlm_serving/methods/flowblock/w2.py
+--- a/bdlm_serving/methods/flowblock/w2.py
++++ b/bdlm_serving/methods/flowblock/w2.py
+@@ -21,8 +21,6 @@
+ 
+ 
+ class Request:
+-    prefill_min_block = True
+-
+     def __init__(self, request, mask_id, eos_ids, special_ids, model, device, *, profile=None):
+         self.profile = profile if profile is not None else profile_for(model)
+         self.spec = RequestSpec(request.rid, request.input_ids, B, request.max_new_tokens)
+@@ -36,10 +34,8 @@
+             raise ValueError("The FlowBlock prompt already contains the generation mask")
+         self.stop_at = self.origin + request.max_new_tokens
+         self.end = (self.stop_at + B - 1) // B * B
+-        # The final logical block still executes with a right-hand block.
+-        self.ids = list(request.input_ids) + [mask_id] * (self.end + (WINDOW - 1) * B - self.origin)
+-        self.head = self.origin // B * B
+-        self.prefill_end = max(B, self.head)
++        self.ids = list(request.input_ids) + [mask_id] * (self.end - self.origin)
++        self.head = self.prefill_end = self.origin // B * B
+         self.cached_end = 0
+         self.right = self.head
+         self.blocks = {}
+@@ -69,19 +65,16 @@
+     def select(self):
+         if self.stop_reason or self.cached_end != self.prefill_end:
+             raise RuntimeError("Only prefilled, live FlowBlock requests can decode")
+-        end = self.head + WINDOW * B
+-        rows = tuple(range(self.head, end))
+-        sampled = tuple(range(self.head, self.right))
+-        return Projection(rows, sampled, "flowblock", tuple(self.ids[self.head:end]),
+-                          frozenset(range(end)), end, (),
++        rows = tuple(range(self.head, self.right))
++        return Projection(rows, rows, "flowblock", tuple(self.ids[self.head:self.right]),
++                          frozenset(range(self.right)), self.right, (),
+                           self.spec.request_id, self.forwards, len(rows))
+ 
+     def settle(self, call, updates):
+         if (call.revision != self.forwards or call.rows[0] != self.head or
+-                len(call.rows) != WINDOW * B or len(updates) != len(call.sampled) // B):
++                len(updates) != len(call.rows) // B):
+             raise RuntimeError("FlowBlock settlement does not match the outstanding window")
+-        # An unopened or terminal padding block contributes no decoder state.
+-        self.ctrl.initialized.update(call.sampled)
++        self.ctrl.initialized.update(call.rows)
+         self.forwards += 1
+         self.decoder_q += len(call.rows)
+         m2t = 0
+@@ -109,7 +102,7 @@
+             self.head += B
+             if self.control_eos_id in self.ids[lo:self.head]:
+                 self.stop_reason = "eos"
+-                self.ids[self.head:self.end] = [self.control_eos_id] * (self.end - self.head)
++                self.ids[self.head:] = [self.control_eos_id] * (self.end - self.head)
+                 break
+             if self.head == self.end:
+                 self.stop_reason = "cap"
+@@ -130,9 +123,8 @@
+ class SlotUpdates:
+     """Pay the upstream slot update on packed real blocks, with one readback."""
+ 
+-    def __init__(self, model, mask_id, *, profile=None, direct_slot_views=False):
++    def __init__(self, model, mask_id, *, profile=None):
+         self.model = model
+-        self.direct_slot_views = direct_slot_views and model == "sdar"
+         profile = profile if profile is not None else profile_for(model)
+         source = control_directory("FlowBlock") / "flowblock_packed.py"
+         functions = extract(source, ["_joint_decode_slot_packed", "_spawn_signal_per_row_packed"],
+@@ -157,21 +149,9 @@
+ 
+     def __call__(self, states, calls, logits):
+         slots = [(state, start) for state, call in zip(states, calls, strict=True)
+-                 for start in call.sampled[::B]]
+-        physical_blocks = len(calls) * WINDOW
+-        if logits.shape[0] != physical_blocks * B:
+-            raise RuntimeError("FlowBlock must return two physical blocks per request")
+-        partial_window = len(slots) != physical_blocks
+-        if partial_window or self.direct_slot_views:
+-            active_indices = [i * WINDOW + slot for i, call in enumerate(calls)
+-                              for slot in range(len(call.sampled) // B)]
+-        if partial_window and not self.direct_slot_views:
+-            # Only logically open blocks step the upstream decoder or consume RNG.
+-            if len(calls) == 1:
+-                logits = logits[:len(slots) * B]
+-            else:
+-                indices = torch.tensor(active_indices, dtype=torch.long, device=logits.device)
+-                logits = logits.unflatten(0, (physical_blocks, B)).index_select(0, indices).flatten(0, 1)
++                 for start in range(state.head, call.end, B)]
++        if logits.shape[0] != len(slots) * B:
++            raise RuntimeError("FlowBlock logits do not match the paid blocks")
+         device = logits.device
+         blocks = [state.blocks[start] for state, start in slots]
+         tokens = torch.tensor([state.ids[start:start + B] for state, start in slots],
+@@ -185,14 +165,8 @@
+         if self.model == "sdar":
+             # The registered SDAR reference draws once per active slot with a
+             # request-local RNG. Keep its draw granularity through repacking.
+-            if self.direct_slot_views:
+-                # Read active blocks from the full logits without a second
+-                # batch-sized vocabulary tensor at the largest batch.
+-                chunks = (logits.narrow(0, position * B, B) for position in active_indices)
+-            else:
+-                chunks = logits.split(B)
+             scores = [ModelFacade.sdar_sample(state.sampler, chunk)
+-                      for (state, _), chunk in zip(slots, chunks, strict=True)]
++                      for (state, _), chunk in zip(slots, logits.split(B), strict=True)]
+         else:
+             scores = [self.greedy(chunk) for chunk in logits.split(256)]
+         draft, confidence = (torch.cat(parts).reshape(-1, B) for parts in zip(*scores))
+@@ -206,7 +180,7 @@
+         start = 0
+         ids = words[:, :B].tolist()
+         for call in calls:
+-            stop = start + len(call.sampled) // B
++            stop = start + len(call.rows) // B
+             result.append([(ids[i], bool(meta[i][0]), meta[i][1], frontiers[i])
+                            for i in range(start, stop)])
+             start = stop
+diff --git a/bdlm_serving/methods/flowblock/profiles.py b/bdlm_serving/methods/flowblock/profiles.py
+--- a/bdlm_serving/methods/flowblock/profiles.py
++++ b/bdlm_serving/methods/flowblock/profiles.py
+@@ -1,10 +1,9 @@
+-"""Shared default settings from the pinned FlowBlock public entry point."""
++"""Decoder presets from the pinned FlowBlock run_eval.sh entry point."""
+ 
+ from dataclasses import dataclass
+ 
+ WINDOW = 2
+-SPAWN_THRESHOLD = .6
+-DECODE_THRESHOLD = .5
++CODE_TASKS = frozenset(("humaneval", "humaneval_plus", "mbpp", "mbpp_plus"))
+ 
+ 
+ @dataclass(frozen=True)
+@@ -15,11 +14,12 @@
+     post_edit: int
+ 
+ 
+-def profile_for(model):
+-    """Apply one FlowBlock operating point across every workload."""
++def profile_for(model, task=None):
++    """Use the public default when upstream has no task-specific preset."""
++    spawn, confidence = (.8, .9) if task in CODE_TASKS else (.6, .5)
+     if model == "llada":
+-        return Profile(SPAWN_THRESHOLD, DECODE_THRESHOLD, .0, 16)
++        return Profile(spawn, confidence, .0, 16)
+     if model == "sdar":
+         # SDAR's model bridge has no T2T capability.
+-        return Profile(SPAWN_THRESHOLD, DECODE_THRESHOLD, 2., 0)
++        return Profile(spawn, confidence, 2., 0)
+     raise ValueError(f"unsupported FlowBlock model: {model}")
+diff --git a/bdlm_serving/runtime/mixedq_srt.py b/bdlm_serving/runtime/mixedq_srt.py
+--- a/bdlm_serving/runtime/mixedq_srt.py
++++ b/bdlm_serving/runtime/mixedq_srt.py
+@@ -48,10 +48,7 @@
+ 
+ def prompt_prefill_end(state):
+     end = getattr(state, "prefill_end", state.origin)
+-    aligned = state.origin // 32 * 32
+-    if getattr(state, "prefill_min_block", False):
+-        aligned = max(32, aligned)
+-    if end != state.origin and end != aligned:
++    if end != state.origin and end != state.origin // 32 * 32:
+         raise ValueError("partial prompt prefill must end at the last full B32 block")
+     return end
+ 
+diff --git a/tools/mixedq_flowblock_srt.py b/tools/mixedq_flowblock_srt.py
+--- a/tools/mixedq_flowblock_srt.py
++++ b/tools/mixedq_flowblock_srt.py
+@@ -1,7 +1,7 @@
+ """FlowBlock W=2 serving over the audited SGLang block-causal KV transport."""
+ 
+ import argparse
+-from dataclasses import asdict, replace
++from dataclasses import asdict
+ from importlib import import_module
+ from pathlib import Path
+ from types import SimpleNamespace
+@@ -13,7 +13,6 @@
+ from bdlm_serving.methods.flowblock.w2 import B, Request, SlotUpdates
+ from bdlm_serving.runtime.mixedq_plan import MixedQReceipt
+ from bdlm_serving.runtime.mixedq_request_srt import _Driver
+-from release.benchmark_queue import measurement_rows, quality_speed_queue, resident_kv_bound
+ from release.llada_gsm.workload import load_llada_tokenizer
+ from release.sdar_gsm.runner_common import write_json, write_jsonl
+ from release.sdar_gsm.workload import BATCHES, CAP, _tokenize, load_workload
+@@ -29,13 +28,9 @@
+         self.profile = profile
+         self.max_active = batch
+         self.mask_id, self.eos_ids, self.special_ids = mask_id, eos_ids, special_ids
+-        direct_slot_views = model == "sdar" and batch == 256
+         self.identity = dict(backend="flowblock_sglang", window=WINDOW, block_size=B,
+-                             physical_blocks_per_request=WINDOW, model=model,
+-                             upstream=SOURCE_COMMIT, profile=asdict(profile),
+-                             sdar_direct_slot_views=direct_slot_views)
++                             model=model, upstream=SOURCE_COMMIT, profile=asdict(profile))
+         self.intervals = []
+-        self.logical_two_block_participations = 0
+         peak_rows = batch * WINDOW * B
+         self.driver = _Driver(
+             runner, config, bind, {}, frozen=True, audit_kv=False,
+@@ -45,12 +40,10 @@
+             setwise_slot_checks=True, reuse_read_prefix=True, sealed_active_window=True,
+             reduce_logit_extrema=True, decoder_forward=self._decode_forward,
+             decoder_max_query_rows=peak_rows if peak_rows > MixedQReceipt.max_query_rows else None)
+-        self.update_slots = SlotUpdates(model, mask_id, profile=profile, direct_slot_views=direct_slot_views)
++        self.update_slots = SlotUpdates(model, mask_id, profile=profile)
+         self.t2t_by_id = {}
+ 
+     def _decode_forward(self, batch):
+-        if batch.extend_seq_lens_cpu != [WINDOW * B] * batch.batch_size:
+-            raise RuntimeError("FlowBlock decode must physically execute two full blocks per request")
+         start = torch.cuda.Event(enable_timing=True)
+         end = torch.cuda.Event(enable_timing=True)
+         start.record()
+@@ -82,7 +75,6 @@
+         jobs = [(live, call.rows, end, live.state.head) for live, call, end in selected]
+         self.driver.reserve_wave(jobs)
+         logits, _ = self.driver.forward(jobs, selected=selected, direct_decoder=True)
+-        self.logical_two_block_participations += sum(len(call.sampled) == WINDOW * B for call in calls)
+         paid_updates = self.update_slots(states, calls, logits)
+         completed = []
+         m2t = 0
+@@ -123,19 +115,11 @@
+         def encode(prompt):
+             return _tokenize(tokenizer, prompt)[0]
+ 
+-    if quality_speed_queue():
+-        unique = [fifo.NativeRequest(row.task_id, encode(row.prompt), row.seed, CAP)
+-                  for row in workload.samples]
+-        requests = []
+-        for ordinal, index, first_pass in measurement_rows(len(unique), args.batch_size):
+-            row = unique[index]
+-            requests.append(row if first_pass else replace(row, rid=f"repeat/{ordinal}/{row.rid}"))
+-    else:
+-        count = args.request_count or (256 if args.batch_size < 16 else 1024)
+-        samples = workload.samples[:count]
+-        if len(samples) != count or count < args.batch_size:
+-            raise ValueError("The manifest must cover the entire measurement cohort")
+-        requests = [fifo.NativeRequest(row.task_id, encode(row.prompt), row.seed, CAP) for row in samples]
++    count = args.request_count or (256 if args.batch_size < 16 else 1024)
++    samples = workload.samples[:count]
++    if len(samples) != count or count < args.batch_size:
++        raise ValueError("The manifest must cover the entire measurement cohort")
++    requests = [fifo.NativeRequest(row.task_id, encode(row.prompt), row.seed, CAP) for row in samples]
+     special = frozenset(tokenizer.all_special_ids) | {mask} | set(eos)
+     return workload, tokenizer, requests, mask, eos, special, model_identity
+ 
+@@ -145,35 +129,19 @@
+ 
+     workload, tokenizer, requests, mask, eos, special, model_identity = prepare(args)
+     config = json.loads((args.checkpoint / "config.json").read_text())
+-    profile = profile_for(args.model)
+-    required = resident_kv_bound((len(row.input_ids) for row in requests),
+-                                 args.batch_size, CAP + (WINDOW - 1) * B, alignment=B)
+-    pool_size = args.max_total_tokens or max(4096, required)
++    profile = profile_for(args.model, (workload.manifest or {}).get("task"))
++    lengths = sorted(((len(row.input_ids) + CAP + B - 1) // B * B for row in requests), reverse=True)
++    pool_size = args.max_total_tokens or max(4096, sum(lengths[:args.batch_size]))
+     args.out.mkdir()
+     receipt = dict(status="starting", model=args.model, batch_size=args.batch_size,
+                    batch_queue_count=len(requests), corpus_sha256=workload.payload_sha256,
+-                   warmup_requests=args.warmup_count, max_new_tokens=CAP,
+-                   mem_fraction_static=args.mem_fraction_static)
++                   warmup_requests=0, max_new_tokens=CAP, mem_fraction_static=args.mem_fraction_static)
+     write_json(args.out / "start.json", receipt)
+ 
+     def exercise(runner, cfg, report, bind):
+         backend = FlowBlockBackend(runner, cfg, bind, args.model, args.batch_size,
+                                    mask, eos, special, profile)
+         starting = backend.driver.available()
+-        if args.warmup_count:
+-            warmup = [
+-                replace(requests[i % len(requests)], rid=f"warmup/{i}")
+-                for i in range(args.warmup_count)
+-            ]
+-            warm = fifo.run_fifo(warmup, backend, max_active=args.batch_size,
+-                                 prefill_block=B, prefill_min_block=True)
+-            if backend.driver.live or backend.driver.available() != starting:
+-                raise RuntimeError("FlowBlock warmup left outstanding SGLang KV leases")
+-            receipt["warmup_wall_seconds"] = warm["wall_seconds"]
+-            del warm
+-            backend.intervals.clear()
+-            backend.t2t_by_id.clear()
+-            backend.logical_two_block_participations = 0
+         print(f"start FIFO {args.model} BS{args.batch_size} n={len(requests)} slots={starting}", flush=True)
+ 
+         def progress(info):
+@@ -181,26 +149,19 @@
+                 print(info, flush=True)
+ 
+         result = fifo.run_fifo(requests, backend, max_active=args.batch_size, progress=progress,
+-                               prefill_block=B, prefill_min_block=True)
++                               prefill_block=B)
+         if backend.driver.live or backend.driver.available() != starting:
+             raise RuntimeError("FlowBlock FIFO left outstanding SGLang KV leases")
+         decode_ms = sum(a.elapsed_time(b) for a, b in backend.intervals)
+         if len(backend.intervals) != result["decoder_forwards"] or decode_ms <= 0:
+             raise RuntimeError("FlowBlock model-forward CUDA time is incomplete")
+-        if result["decoder_query_rows"] != WINDOW * B * result["decoder_request_participations"]:
+-            raise RuntimeError("The physical FlowBlock decoder ledger omitted a block")
+         rows = result.pop("results")
+         result.pop("dispatches")
+-        for index, row in enumerate(rows):
+-            if quality_speed_queue():
+-                row["task_id"] = workload.samples[index % len(workload.samples)].task_id
+-                row["ordinal"] = index
+-                row["first_pass"] = index < len(workload.samples)
++        for row in rows:
+             row["output_text"] = tokenizer.decode(row["output_ids"], skip_special_tokens=True)
+             row["t2t"] = backend.t2t_by_id[row["rid"]]
+         result.update(receipt, status="complete", runtime=report,
+                       max_total_tokens=runner.max_total_num_tokens, pool_restored=starting,
+-                      logical_two_block_participations=backend.logical_two_block_participations,
+                       decode_forward_cuda_ms=decode_ms,
+                       decode_cuda_tokens_per_second=result["committed_non_special_tokens"]*1000/decode_ms)
+         write_jsonl(args.out / "outputs.jsonl", rows)
+@@ -221,7 +182,6 @@
+     parser.add_argument("--out", type=Path)
+     parser.add_argument("--batch-size", type=int, choices=BATCHES)
+     parser.add_argument("--request-count", type=int)
+-    parser.add_argument("--warmup-count", type=int, default=0)
+     parser.add_argument("--max-total-tokens", type=int)
+     parser.add_argument("--mem-fraction-static", type=float, default=.80)
+     parser.add_argument("--check", action="store_true")
+@@ -231,8 +191,6 @@
+ 
+     if not args.check and not all((args.corpus, args.out, args.batch_size)):
+         parser.error("corpus, batch size and output directory are required")
+-    if args.warmup_count < 0 or (quality_speed_queue() and args.request_count):
+-        parser.error("provide a nonnegative warmup and use the full registered quality queue")
+     control_directory("FlowBlock")
+     if args.model == "sdar" and os.environ.get("SGLANG_EXTERNAL_MODEL_PACKAGE") != "mixedq_sdar_models":
+         parser.error("expected the pinned SGLang SDAR model overlay")
+diff --git a/tools/mixedq_flowblock_speed.py b/tools/mixedq_flowblock_speed.py
+--- a/tools/mixedq_flowblock_speed.py
++++ b/tools/mixedq_flowblock_speed.py
+@@ -2,14 +2,12 @@
+ 
+ import argparse
+ from contextlib import ExitStack
+-import inspect
+ import json
+ import os
+ from pathlib import Path
+ import socket
+ import subprocess
+ import sys
+-from textwrap import dedent
+ from time import perf_counter
+ from unittest.mock import patch
+ 
+@@ -18,7 +16,6 @@
+ from tools.mixedq_scheduler32 import CAP, workload
+ 
+ UPSTREAM = "8f730a2173140792a4324736efdcba27a2bdee75"
+-ATTENTION_CHUNK_MIN_CONTEXT = 2048
+ 
+ 
+ def upstream_module(source):
+@@ -92,97 +89,6 @@
+ 
+     stack.enter_context(patch.object(array, "get_generated_tokens", return_observed))
+     stack.enter_context(patch.object(upstream.ModelRunner, "__call__", timed_forward))
+-
+-
+-def attend_by_request(attention, q, k, v, mask, chunk_size, profiler):
+-    import torch
+-
+-    sdpa = torch.nn.functional.scaled_dot_product_attention
+-    if q.shape[0] <= chunk_size or k.shape[2] < ATTENTION_CHUNK_MIN_CONTEXT:
+-        k, v = attention._apply_repeat(k, v)
+-        if profiler is not None:
+-            profiler.record(attention.layer_id, q, k, mask)
+-        return sdpa(q, k, v, attn_mask=mask, dropout_p=0.0, is_causal=False)
+-
+-    if profiler is not None:
+-        raise RuntimeError("attention request tiling is incompatible with upstream attention profiling")
+-    outputs = []
+-    for start in range(0, q.shape[0], chunk_size):
+-        span = slice(start, start + chunk_size)
+-        keys, values = attention._apply_repeat(k[span], v[span])
+-        mask_chunk = mask[span] if mask is not None and mask.shape[0] > 1 else mask
+-        outputs.append(sdpa(q[span], keys, values, attn_mask=mask_chunk, dropout_p=0.0, is_causal=False))
+-        del keys, values
+-    return torch.cat(outputs)
+-
+-
+-def bound_attention_memory(stack, upstream, source, chunk_size):
+-    from dinfer.model import modeling_llada2_moe_sglang as module
+-
+-    cls = module.LLaDA2Attention
+-    original = cls.forward
+-    filename = source / "dInfer/python/dinfer/model/modeling_llada2_moe_sglang.py"
+-    if Path(inspect.getfile(original)).resolve() != filename:
+-        raise RuntimeError("attention memory tiling requires the exact upstream model")
+-
+-    code = dedent(inspect.getsource(original))
+-    original_repeat = "    k, v = self._apply_repeat(k, v)\n"
+-    original_profile = ("    profiler = FLOWBLOCK_ATTENTION_PROFILER\n"
+-                        "    if profiler is not None:\n"
+-                        "        profiler.record(self.layer_id, q, k, attention_mask)\n")
+-    original_initial = "    present_key_values = None\n"
+-    original_present = "    if use_cache:\n        present_key_values = (k, v)\n"
+-    if any(code.count(text) != 1 for text in (original_repeat, original_profile,
+-                                             original_initial, original_present)):
+-        raise RuntimeError("upstream attention ordering changed")
+-    code = code.replace(original_repeat, "").replace(original_profile, "")
+-    # Packed writeback reads only the newly evaluated tail. Keep the original
+-    # concatenation for attention, but avoid retaining every layer's full copy.
+-    code = code.replace(original_initial,
+-                        "    packed_tail_only = (use_cache and past_key_values is not None\n"
+-                        "                        and isinstance(replace_position, tuple)\n"
+-                        "                        and replace_position == (0, 0)\n"
+-                        "                        and q_len == packed_query_width\n"
+-                        "                        and past_key_values[0].shape[2] >= chunk_min_context)\n"
+-                        "    present_key_values = (k, v) if packed_tail_only else None\n")
+-    code = code.replace(original_present,
+-                        "    if use_cache and not packed_tail_only:\n        present_key_values = (k, v)\n")
+-    start = code.index("    attn_output = torch.nn.functional.scaled_dot_product_attention(\n")
+-    end = code.index("\n    attn_output = attn_output.transpose", start)
+-    code = code[:start] + "    attn_output = bounded_sdpa(self, q, k, v, attention_mask)\n" + code[end:]
+-    measured = {"request_chunk_size": chunk_size, "chunked_layer_calls": 0, "tail_only_writebacks": 0}
+-
+-    def bounded_sdpa(self, q, k, v, mask):
+-        if q.shape[0] > chunk_size and k.shape[2] >= ATTENTION_CHUNK_MIN_CONTEXT:
+-            measured["chunked_layer_calls"] += 1
+-        return attend_by_request(self, q, k, v, mask, chunk_size,
+-                                 module.FLOWBLOCK_ATTENTION_PROFILER)
+-
+-    namespace = dict(original.__globals__, bounded_sdpa=bounded_sdpa, packed_query_width=WINDOW * 32,
+-                     chunk_min_context=ATTENTION_CHUNK_MIN_CONTEXT)
+-    exec(compile(code, str(filename), "exec"), namespace)
+-    stack.enter_context(patch.object(cls, "forward", namespace["forward"]))
+-    decoder = upstream.FlowBlockJointDiffusionLLM
+-    original_writeback = decoder._packed_kv_writeback
+-
+-    def writeback(self, data, present, dst_idx, tail_start, q_len):
+-        if tail_start and present[0].shape[2] == q_len:
+-            if any(tensor.shape[2] != q_len for tensor in present):
+-                raise RuntimeError("inconsistent compact FlowBlock KV returns")
+-            tail_start = 0
+-            measured["tail_only_writebacks"] += 1
+-        return original_writeback(self, data, present, dst_idx, tail_start, q_len)
+-
+-    stack.enter_context(patch.object(decoder, "_packed_kv_writeback", writeback))
+-    return measured
+-
+-
+-def delivered_ids(row, prompt_length, eos, cap):
+-    # Upstream fills the shorter prompts' padding with the generation MASK.
+-    # Those positions are decoded and form the start of the continuation.
+-    tokens = row[prompt_length:prompt_length + cap]
+-    stop = tokens.index(eos) if eos in tokens else len(tokens)
+-    return tokens[:stop]
+ 
+ 
+ def run(source, upstream, checkpoint, corpus, batch, count, out, seed, *,
+@@ -217,7 +123,8 @@
+         ]
+     else:
+         prompts, _ = workload(corpus, checkpoint, seed, "extension90")
+-    profile = profile_for("llada")
++    # Older response-extension receipts used the code benchmark preset.
++    profile = profile_for("llada", data.get("task") if manifest else "humaneval")
+     warm = max(256, 2*batch) if warmup_count is None else warmup_count
+     inputs = [ids for length in (warm, count) for _, ids in
+               (prompts[i % len(prompts)] for i in range(length))]
+@@ -242,10 +149,6 @@
+     clocks = {}
+     observation = {"measuring": False, "updates": [], "counts": [], "raw": [], "intervals": []}
+     native_trange = upstream.trange
+-    chunk_size = int(os.environ.get("FLOWBLOCK_LLADA_ATTENTION_REQUEST_CHUNK", "0"))
+-    if chunk_size < 0 or (chunk_size and not quality_output):
+-        raise ValueError("attention request tiling is reserved for the native quality runner")
+-    memory = None
+ 
+     def timed_trange(*values, **options):
+         if values != (0, len(inputs), batch):
+@@ -272,8 +175,6 @@
+ 
+     with ExitStack() as stack:
+         stack.enter_context(patch.object(upstream, "trange", timed_trange))
+-        if chunk_size:
+-            memory = bound_attention_memory(stack, upstream, source, chunk_size)
+         if delivery_probe:
+             observe_delivered(stack, upstream, observation, torch)
+         if m2t_probe:
+@@ -292,7 +193,7 @@
+     summary = dict(status="complete", method="FlowBlock W2 (static batch)", upstream=UPSTREAM,
+                    model="llada21-mini", batch_size=batch, request_count=count, seed=seed,
+                    queue_sha256=fingerprint(prompts[:count] if manifest else prompts),
+-                   warmup_requests=warm, window=WINDOW,
++                   warmup_requests=warm,
+                    decode_threshold=args.threshold, spawn_threshold=args.phase1_spawn_threshold,
+                    warmup_seconds=clocks["measurement"]-clocks["start"],
+                    wall_seconds=wall, requests_per_s=count/wall,
+@@ -301,17 +202,17 @@
+                    capped_output_tokens=sum(min(n, CAP) for n in measured_lengths),
+                    capped_output_tokens_per_s=sum(min(n, CAP) for n in measured_lengths)/wall,
+                    batches=batches)
+-    if memory is not None:
+-        summary["attention_memory"] = memory
+     if delivery_probe:
+-        raw = [row for group in observation["raw"] for row in group.cpu().tolist()]
++        raw = [row.tolist() for group in observation["raw"] for row in group.cpu()]
+         if len(raw) != count or not observation["intervals"]:
+             raise RuntimeError("native evaluator did not expose every measured request")
+         eos = tokenizer.eos_token_id
+         special = set(tokenizer.all_special_ids) | {eos, 156895}
+         lengths, completions = [], []
+         for row, prompt in zip(raw, inputs[warm:], strict=True):
+-            delivered = delivered_ids(row, len(prompt), eos, CAP)
++            tokens = row[len(prompt):len(prompt) + CAP]
++            stop = next((i for i, token in enumerate(tokens) if token == eos), len(tokens))
++            delivered = tokens[:stop]
+             lengths.append(sum(token not in special for token in delivered))
+             if quality_output:
+                 completions.append(tokenizer.decode(delivered, skip_special_tokens=True))
+@@ -320,8 +221,7 @@
+                        delivered_output_tokens_per_s=sum(lengths)/wall,
+                        decode_forward_cuda_ms=decode_ms,
+                        decode_cuda_tokens_per_second=sum(lengths)*1000/decode_ms,
+-                       decode_forward_batches=len(observation["intervals"]),
+-                       continuation_start="unpadded_prompt_width")
++                       decode_forward_batches=len(observation["intervals"]))
+         if quality_output:
+             with (out/"first-pass.jsonl").open("x") as handle:
+                 for sample, completion in zip(samples[:count], completions, strict=True):
+diff --git a/tools/mixedq_flowblock_sdar_reference.py b/tools/mixedq_flowblock_sdar_reference.py
+--- a/tools/mixedq_flowblock_sdar_reference.py
++++ b/tools/mixedq_flowblock_sdar_reference.py
+@@ -3,7 +3,6 @@
+ import argparse
+ import functools
+ import json
+-import os
+ from pathlib import Path
+ from time import perf_counter
+ from typing import TypedDict
+@@ -20,17 +19,14 @@
+ 
+ 
+ class TimedBatcher(AuditedBatcher):
+-    def __init__(self, model, batch_size, prefill_batch_size):
++    def __init__(self, model, batch_size):
+         super().__init__(model, "sdar", batch_size)
+-        self.prefill_batch_size = prefill_batch_size
+         self.decode_intervals = []
+ 
+     def execute(self, jobs):
+         native_forward = self.model.forward
+         if not isinstance(jobs[0]["execution_cache"], TailCache):
+-            for start in range(0, len(jobs), self.prefill_batch_size):
+-                super().execute(jobs[start:start + self.prefill_batch_size])
+-            return
++            return super().execute(jobs)
+ 
+         def timed_forward(*args, **kwargs):
+             start = torch.cuda.Event(enable_timing=True)
+@@ -78,13 +74,10 @@
+     prepared = [(row, torch.tensor([_tokenize(tokenizer, row.prompt)[0]], device="cuda"))
+                 for row in selected]
+     # Preserve the registered SDAR checkpoint settings and original W=2 admission.
+-    profile = profile_for("sdar")
++    profile = profile_for("sdar", (workload.manifest or {}).get("task"))
+     config = {"confidence_threshold": profile.confidence, "editing_threshold": profile.edit,
+               "max_post_steps": profile.post_edit}
+-    prefill_batch_size = int(os.environ.get("FLOWBLOCK_SDAR_PREFILL_BATCH_SIZE", args.batch_size))
+-    if not 1 <= prefill_batch_size <= args.batch_size:
+-        raise ValueError("SDAR prefill batch size must be between one and the cohort size")
+-    driver = TimedBatcher(model, args.batch_size, prefill_batch_size)
++    driver = TimedBatcher(model, args.batch_size)
+     args.out.mkdir()
+ 
+     def one(row, ids):
+@@ -120,7 +113,6 @@
+         raise RuntimeError("the SDAR run contained no measured decode forwards")
+     result = dict(status="complete", model="sdar", method="FlowBlock W2 control + SDAR bridge",
+                   scheduling="static cohorts", batch_size=args.batch_size, request_count=len(receipts),
+-                  prefill_batch_size=prefill_batch_size,
+                   warmup_requests=0, max_new_tokens=CAP, corpus_sha256=workload.payload_sha256,
+                   wall_seconds=wall, decode_cuda_seconds=decode,
+                   requests_per_s=len(receipts)/wall, delivered_tokens=tokens,
+diff --git a/tools/mixedq_h800_screen.sh b/tools/mixedq_h800_screen.sh
+--- a/tools/mixedq_h800_screen.sh
++++ b/tools/mixedq_h800_screen.sh
+@@ -38,20 +38,9 @@
+   : "${CHECKPOINT:?model checkpoint}" "${WORKLOAD_CORPUS:?serving workload corpus}" "${SGLANG_CHECKOUT:?patched checkout}"
+   [[ $# == 2 && $1 =~ ^(llada|sdar)$ && $2 =~ ^(1|2|4|8|16|32|64|128|256)$ ]]
+   [[ -r "$CHECKPOINT/config.json" && -r "$WORKLOAD_CORPUS" ]]
+-  if [[ "$1" == sdar && "$2" == 256 ]]; then
+-    export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+-    printf 'PYTORCH_CUDA_ALLOC_CONF=%s\n' "$PYTORCH_CUDA_ALLOC_CONF" >"$RESULT_DIR/pytorch-allocator.txt"
+-  fi
+   CUDA_VISIBLE_DEVICES="" PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" \
+     "$MIXEDQ_PY" -m "$entry" --model "$1" --checkout "$SGLANG_CHECKOUT" \
+     --checkpoint "$CHECKPOINT" --check >"$RESULT_DIR/preflight.log" 2>&1
+-fi
+-if [[ $entry == release.quality_recovery_20261211.llada ]]; then
+-  : "${CHECKPOINT:?model checkpoint}" "${WORKLOAD_CORPUS:?serving workload corpus}" "${SGLANG_CHECKOUT:?patched checkout}"
+-  : "${SCHEDULER_NATIVE_PRICE_LIB:?compiled price library}" "${SCHEDULER_QUOTE_EXTENSION:?compiled quote extension}"
+-  [[ $# == 1 && $1 =~ ^(1|2|4|8|16|32|64|128|256)$ ]]
+-  [[ -r "$CHECKPOINT/config.json" && -r "$WORKLOAD_CORPUS" ]]
+-  sha256sum "$SCHEDULER_NATIVE_PRICE_LIB" "$SCHEDULER_QUOTE_EXTENSION" >"$RESULT_DIR/libraries.sha256"
+ fi
+ if [[ $entry == tools.mixedq_ar_speed ]]; then
+   : "${CHECKPOINT:?model checkpoint}" "${WORKLOAD_CORPUS:?serving workload corpus}"
+@@ -182,8 +171,7 @@
+ export PATH="$(dirname "$MIXEDQ_PY"):$CUDA_HOME/bin:$PATH"
+ printf '%s\n' "$uuid" > "$RESULT_DIR/gpu.uuid"
+ if [[ $entry == tools.mixedq_flowblock_speed ]]; then
+-  sha256sum tools/mixedq_flowblock_speed.py tools/mixedq_scheduler32.py \
+-    bdlm_serving/methods/flowblock/profiles.py >"$RESULT_DIR/code.sha256"
++  sha256sum tools/mixedq_flowblock_speed.py tools/mixedq_scheduler32.py >"$RESULT_DIR/code.sha256"
+   # vLLM's NVML index translation requires a numeric CUDA device selector.
+   export CUDA_VISIBLE_DEVICES="$GPU" FLOWBLOCK_GPU_UUID="$uuid"
+   flowblock_probe_flags=()
+@@ -200,7 +188,7 @@
+   exit 0
+ fi
+ if [[ $entry == tools.mixedq_flowblock_sdar_reference ]]; then
+-  sha256sum tools/mixedq_flowblock_sdar_reference.py bdlm_serving/methods/flowblock/{control,profiles}.py \
++  sha256sum tools/mixedq_flowblock_sdar_reference.py bdlm_serving/methods/flowblock/control.py \
+     >"$RESULT_DIR/code.sha256"
+   flow_sdar_flags=()
+   [[ ${FLOWBLOCK_QUALITY_OUTPUT:-0} == 0 ]] || flow_sdar_flags+=(--quality-output)
+@@ -211,7 +199,7 @@
+   exit 0
+ fi
+ if [[ $entry == tools.mixedq_flowblock_srt ]]; then
+-  sha256sum tools/mixedq_flowblock_srt.py bdlm_serving/methods/flowblock/{w2,profiles}.py \
++  sha256sum tools/mixedq_flowblock_srt.py bdlm_serving/methods/flowblock/w2.py \
+     >"$RESULT_DIR/code.sha256"
+   flow_args=()
+   if [[ -n ${FLOWBLOCK_REQUEST_COUNT:-} ]]; then
+@@ -219,25 +207,12 @@
+   fi
+   if [[ -n ${FLOWBLOCK_MAX_TOTAL_TOKENS:-} ]]; then
+     flow_args+=(--max-total-tokens "$FLOWBLOCK_MAX_TOTAL_TOKENS")
+-  fi
+-  if [[ -n ${FLOWBLOCK_WARMUP_COUNT:-} ]]; then
+-    flow_args+=(--warmup-count "$FLOWBLOCK_WARMUP_COUNT")
+   fi
+   timeout --kill-after=10s "${BACKEND_TIMEOUT:-2700}s" "$MIXEDQ_PY" -u -m "$entry" \
+     --model "$1" --checkpoint "$CHECKPOINT" --checkout "$SGLANG_CHECKOUT" \
+     --corpus "$WORKLOAD_CORPUS" --batch-size "$2" --out "$RESULT_DIR/fifo" \
+     --mem-fraction-static "${FLOWBLOCK_MEMORY_FRACTION:-.80}" "${flow_args[@]}" \
+     >"$RESULT_DIR/flowblock.log" 2>&1
+-  exit 0
+-fi
+-if [[ $entry == release.quality_recovery_20261211.llada ]]; then
+-  sha256sum release/quality_recovery_20261211/llada.py release/benchmark_queue.py \
+-    >"$RESULT_DIR/code.sha256"
+-  timeout --kill-after=10s "${BACKEND_TIMEOUT:-7200}s" "$MIXEDQ_PY" -u -m "$entry" \
+-    --manifest "$WORKLOAD_CORPUS" --checkpoint "$CHECKPOINT" --sglang-checkout "$SGLANG_CHECKOUT" \
+-    --gpu "$uuid" --batch "$1" --output "$RESULT_DIR/fifo" \
+-    --price-library "$SCHEDULER_NATIVE_PRICE_LIB" --quote-extension "$SCHEDULER_QUOTE_EXTENSION" \
+-    >"$RESULT_DIR/mixedq.log" 2>&1
+   exit 0
+ fi
+ if [[ $entry == tools.mixedq_ar_speed ]]; then

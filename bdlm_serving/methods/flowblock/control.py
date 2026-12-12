@@ -113,9 +113,11 @@ class NativeBackend:
 
 class FlowBlockControl:
     def __init__(self, native, window, mask_id, eos_id, config, gate="acceptance_ratio",
-                 ignore_prompt_eos=False, *, block_size=32):
+                 ignore_prompt_eos=False, *, block_size=32, spawn_threshold=.8):
         if type(block_size) is not int or block_size < 1:
             raise ValueError("block_size must be a positive integer")
+        if not 0 <= spawn_threshold <= 1:
+            raise ValueError("spawn_threshold must be in [0, 1]")
         self.block_size = block_size
         self.backend = NativeBackend(native)
         self.raw_tokens = None
@@ -145,7 +147,7 @@ class FlowBlockControl:
                         if ignore_prompt_eos else "Unchanged extracted official packed-loop AST"),
             "ignore_prompt_eos": ignore_prompt_eos,
             "backend": "Native Transformers shared-backend adapter; not official fused speed",
-            "gate": gate, "gate_threshold": .8,
+            "gate": gate, "gate_threshold": spawn_threshold,
             "block_size": block_size, "window": window,
         }
 
@@ -180,7 +182,7 @@ class FlowBlockControl:
 
         self.owner = types.SimpleNamespace(
             model=self.backend, phase1_window_size=window, phase1_spawn_signal=gate,
-            phase1_spawn_threshold=.8, early_stop=True, prefilling_limit=8192,
+            phase1_spawn_threshold=spawn_threshold, early_stop=True, prefilling_limit=8192,
             cache_factory=types.SimpleNamespace(max_length=8192, create=lambda: Buffer(native)),
             block_runner=types.SimpleNamespace(prefill=prefill),
             iterator_factory=types.SimpleNamespace(

@@ -159,7 +159,7 @@ def install_native(*args, **kwargs):
 
     @wraps(original_next)
     def next_batch(self, *args, **kwargs):
-        nonlocal next_poll, timer
+        nonlocal next_poll, timer, focus_forwards
         plan = original_next(self, *args, **kwargs)
         if plan.batch_to_run is None and (now := monotonic()) >= next_poll:
             next_poll = now + 0.05
@@ -171,6 +171,7 @@ def install_native(*args, **kwargs):
                     temp = receipt.with_suffix(".new")
                     temp.write_text(json.dumps(payload))
                     timer = CudaPhases()
+                    focus_forwards = 0
                     request.unlink()
                     temp.replace(receipt)
         return plan
@@ -181,7 +182,7 @@ def install_native(*args, **kwargs):
     return run_scheduler_process(*args, **kwargs)
 
 
-def finish_native(output: str | Path, window: str) -> dict:
+def finish_native(output: str | Path, window: str, *, require_focus=True) -> dict:
     """Drain CUDA events after the primary wall clock has stopped."""
     output = Path(output)
     request = output / "cuda-phase-request"
@@ -201,7 +202,7 @@ def finish_native(output: str | Path, window: str) -> dict:
                 raise RuntimeError("observed no native prompt rows")
             if not any(row["decode_q"] for row in result["phases"].values()):
                 raise RuntimeError("observed no native decode rows")
-            if (not result["focus_enabled_forwards"]
+            if (require_focus and not result["focus_enabled_forwards"]
                     and os.environ.get("FOCUS_ALLOW_NO_FOCUS") != "1"):
                 raise RuntimeError("FOCUS eviction was not enabled in any forward")
             return result

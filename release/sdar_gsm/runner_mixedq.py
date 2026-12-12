@@ -104,6 +104,7 @@ def _backend_class(fixed_quality=None):
             self.forward_cuda_ms = 0.0
             self.prefill_wall_ms = 0.0
             self.timed = None
+            self.q64_counts = None
             self.advance_budget = (self.budget.advance if fixed_quality is None
                                    else fixed_quality.advance)
 
@@ -151,6 +152,9 @@ def _backend_class(fixed_quality=None):
             decision, _, events, _ = self.advance_budget(
                 self.driver, self.policy, self.gains, reserve=True,
             )
+            if self.q64_counts is not None:
+                self.q64_counts["q64_selected_requests"] += sum(action["offer"] == 64 for action in decision["actions"])
+                self.q64_counts["q64_physical_requests"] += sum(event["Q"] == 64 for event in events)
             if marked:
                 probe2 = probe_clock()
             completed = []
@@ -279,11 +283,21 @@ def run_mixedq(
     fixed_arm = configured_arm()
     if fixed_arm is not None and plan.warmup:
         raise ValueError("fixed-budget quality requires MIXEDQ_WARMUP_COUNT=0")
+    row_target = os.environ.get("SDAR_EXPERIMENT_SOFT_Q_TARGET")
+    if row_target is not None:
+        if fixed_arm is not None or not row_target.isascii() or not row_target.isdecimal():
+            raise ValueError("SDAR_EXPERIMENT_SOFT_Q_TARGET requires a positive dynamic budget")
+        row_target = int(row_target)
+        if not 1 <= row_target <= db.runtime_row_limit:
+            raise ValueError("experimental SDAR soft Q target exceeds the supported bounds")
     fixed_quality = SDARFixed(fixed_arm) if fixed_arm is not None else None
     backend_cls = _backend_class(fixed_quality)
 
     def factory():
-        return budget_wave.make_policy(db, plan.batch, margin_percent=headroom_percent)
+        policy = budget_wave.make_policy(db, plan.batch, margin_percent=headroom_percent,
+                                         row_target=row_target)
+        receipt["soft_query_row_target"] = policy.row_target
+        return policy
 
     def exercise_loaded(runner, config, report, bind):
         import torch
@@ -328,6 +342,8 @@ def run_mixedq(
         _srt_wave = _il.import_module("experiments.sdar-serving.srt_wave")
         _srt_wave.FORWARD_EVENTS = []
         backend.timed = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
+        if os.environ.get("SCHEDULER_RECORD_Q64_COUNTS") == "1":
+            backend.q64_counts = dict(q64_selected_requests=0, q64_physical_requests=0)
         before = (backend.forward_cuda_ms, backend.prefill_wall_ms)
         measurement = fifo.run_fifo(
             plan.measurement_requests(), backend, max_active=plan.batch,
@@ -340,6 +356,8 @@ def run_mixedq(
             forward_cuda_ms=pure_forward_ms,
             decode_span_ms=backend.forward_cuda_ms-before[0],
             prefill_wall_ms=backend.prefill_wall_ms-before[1])
+        if backend.q64_counts is not None:
+            captured["q64_counts"] = backend.q64_counts
         if driver.live or backend.ledger:
             raise RuntimeError("SDAR GSM FIFO leaked a request or KV slot")
         captured["warmup"] = warmup
@@ -381,6 +399,8 @@ def run_mixedq(
             measurement_t2t=captured["t2t_measurement"],
         )
         summary["measurement"].update(captured["decode_timing"])
+        if "q64_counts" in captured:
+            summary["measurement"].update(captured["q64_counts"])
         outputs = output_rows(
             plan,
             captured["measurement"],

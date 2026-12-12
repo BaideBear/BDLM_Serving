@@ -1,0 +1,109 @@
+{
+  "fixed-width-serving": {
+    "patch": "fixed-width-serving.patch",
+    "sha256": {
+      "bdlm_serving/methods/flowblock/control.py": "517bb89bcb5d07ef365975ad0fec7e9b06a29269d2b6da24af4a0af6bcc01f2c",
+      "bdlm_serving/methods/flowblock/profiles.py": "fa3f8893ecbd70436b9db9221dab02170708e06838ac332c3ec11c03156cdf75",
+      "bdlm_serving/methods/flowblock/w2.py": "28d92fe26533781b31cbe6ce9ff3231e7d283a7ef2992fba4fb360d1c856b59b",
+      "bdlm_serving/runtime/mixedq_request_srt.py": "14743540a0637cf4da57ed6b6cf7fe9aecbc59893651fd530f1abd91006dddeb",
+      "bdlm_serving/runtime/mixedq_srt.py": "e8a0c8812b8735cf37201601eda8ba0abe5d9eeb7009ffc1a854246ca009df3f",
+      "tools/mixedq_flowblock_sdar_reference.py": "829e8feb96415bce9477f7e20af9e3ef077d70958666225a669258856587fbba",
+      "tools/mixedq_flowblock_speed.py": "9f328f27ec683577b2a7503fbcfb8c81c9f784bb07b3437ccb4de34f2e9a53a0",
+      "tools/mixedq_flowblock_srt.py": "a3e5a2d6ae857e374ba88dc81950e2de86a9e325967d4e22ddac586d937c8568",
+      "tools/mixedq_h800_screen.sh": "9d547b7878b88060848effe6daa7ec1e001ab15bf5dfe29ee723081422cc31b2"
+    },
+    "source": "flowblock-w2-physical-20261212/code"
+  },
+  "initial-preset": {
+    "patch": "initial-preset.patch",
+    "sha256": {
+      "bdlm_serving/methods/flowblock/control.py": "4cdc5a850174b6fe6de4af9f869d81923da09508e0facb74ce7f6503a2ecd9b1",
+      "bdlm_serving/methods/flowblock/w2.py": "3aea4a1bee413e0eeb00716e07916bf6da32ca39e2b5aacf98a0109822de2292",
+      "bdlm_serving/runtime/mixedq_request_srt.py": "d314f3c170c7619e08cce50d48ab0eb66145ab1c10b832f8b5bf6bf1a4e4e97b",
+      "bdlm_serving/runtime/mixedq_srt.py": "b0c2654de0e1a93cdc9dfb3eae54434492cc12e14199e3b4bd8e404a68c7483d",
+      "tools/mixedq_flowblock_sdar_reference.py": "74440d550c2923d0ac16909f99400d1b50b71823c55ea4f9b3cecc5e22f37677",
+      "tools/mixedq_flowblock_speed.py": "41835e7d5dc93f7960b9f1200ae51711917eff13fe751b27c0bd6d997391c2d3",
+      "tools/mixedq_flowblock_srt.py": "88adec875d0f6ee96160fd5c449640e6e13459b30b444fc043db7d2bcc5751fa",
+      "tools/mixedq_h800_screen.sh": "87cde06667d64441b7f49a58132c94e9fb77d101d46e85d750c8d169f4c8efd7"
+    },
+    "source": "flowblock-w2-20261211/code"
+  },
+  "quality-load": {
+    "patch": "quality-load.patch",
+    "sha256": {
+      "bdlm_serving/methods/flowblock/control.py": "517bb89bcb5d07ef365975ad0fec7e9b06a29269d2b6da24af4a0af6bcc01f2c",
+      "bdlm_serving/methods/flowblock/profiles.py": "fa3f8893ecbd70436b9db9221dab02170708e06838ac332c3ec11c03156cdf75",
+      "bdlm_serving/methods/flowblock/w2.py": "fbe78c528230915a1f30312cd20595b07f7fd370480a9b81ff217f2ac13621e0",
+      "bdlm_serving/runtime/mixedq_request_srt.py": "14743540a0637cf4da57ed6b6cf7fe9aecbc59893651fd530f1abd91006dddeb",
+      "bdlm_serving/runtime/mixedq_srt.py": "e8a0c8812b8735cf37201601eda8ba0abe5d9eeb7009ffc1a854246ca009df3f",
+      "experiments/gemma-serving/native_fifo.py": "00fbbd03151efbf202bb393857ccf6c01bf1e6787d53d914c1a48207448dd225",
+      "experiments/sdar-serving/budget_wave.py": "f0530b7fb207a880e109a0b9db40d7c7e5e4936313e88b67369eb8655e9af71e",
+      "release/benchmark_queue.py": "6db077bc0e08e36a0a4f848253439b93d4c4dac087b8b21d3977f2818ce37907",
+      "release/quality_recovery_20261211/llada.py": "342a8592f1aa72dbf32ba75837da1abec16ff284bade085ca6ea4f52bc6112bd",
+      "release/quality_recovery_20261211/run_sdar.sh": "2a1e98f00f12851db7adad2668888785b4e6c493584d7c953b413b8680328ab9",
+      "release/sdar_gsm/run_gsm_mixedq.sh": "32dd01b6ea3ead6fa00eceabfa18fa60017c67f2c8bb4bf88b30fb638faf868f",
+      "release/sdar_gsm/runner_mixedq.py": "97c23ca23e59ddc5f3e21309fbdc2df087f7d892d3fef70b5fd3cc0cfd29df76",
+      "release/sdar_gsm/workload.py": "3e834346cd440e5aa322eed9002befa8c1d71e2d0f0f7b2b9088f46285f53bc8",
+      "tools/mixedq_flowblock_sdar_reference.py": "33dff2cb303478738b3c76b31da4b3c805beb961a61927867e1f61263ff6b32e",
+      "tools/mixedq_flowblock_speed.py": "0ba8cd1057662685eeb31feddc5402d3f6be9085afceb7c6fde8b24bcfcc62d4",
+      "tools/mixedq_flowblock_srt.py": "e2b08e4f31be1c3232e580f71abb49f5e962056960b9c1374693d7b110f8f80e",
+      "tools/mixedq_h800_screen.sh": "9d547b7878b88060848effe6daa7ec1e001ab15bf5dfe29ee723081422cc31b2",
+      "tools/mixedq_scheduler32.py": "32285888e8300fc7a5f278947cc69c02c5cf93539e7816e4a622c2fcd66f1ea6"
+    },
+    "source": "flowblock-w2-physical-20261212/quality-speed-code"
+  },
+  "reference-quality": {
+    "patch": "reference-quality.patch",
+    "sha256": {
+      "bdlm_serving/methods/flowblock/control.py": "517bb89bcb5d07ef365975ad0fec7e9b06a29269d2b6da24af4a0af6bcc01f2c",
+      "bdlm_serving/methods/flowblock/profiles.py": "fa3f8893ecbd70436b9db9221dab02170708e06838ac332c3ec11c03156cdf75",
+      "bdlm_serving/methods/flowblock/w2.py": "1706a612a0fb1f61d2ae47a3990c97e87b58f70969422883a80c3226a07e19fb",
+      "bdlm_serving/runtime/mixedq_request_srt.py": "d314f3c170c7619e08cce50d48ab0eb66145ab1c10b832f8b5bf6bf1a4e4e97b",
+      "bdlm_serving/runtime/mixedq_srt.py": "b0c2654de0e1a93cdc9dfb3eae54434492cc12e14199e3b4bd8e404a68c7483d",
+      "tools/mixedq_flowblock_sdar_reference.py": "25dd3b8a5a3c686452eb8daea0bbbb4b7edcd4055f67530063f8568c7616525d",
+      "tools/mixedq_flowblock_speed.py": "4bfde32d95da8ab58bee04e04038c4dec1e5919719751691d51b3928db4d6c86",
+      "tools/mixedq_flowblock_srt.py": "adfd4ca27a9a8689f64059bebf9d575c14a2fd40cb8738353d1319288ba29d5b",
+      "tools/mixedq_h800_screen.sh": "3750338b77d99f62b7b51742ac725ebc23af37ff84195be68ad07cbb7dd4dc36"
+    },
+    "source": "flowblock-w2-physical-20261212/quality-code"
+  },
+  "soft-budget": {
+    "patch": "soft-budget.patch",
+    "sha256": {
+      "bdlm_serving/methods/flowblock/control.py": "517bb89bcb5d07ef365975ad0fec7e9b06a29269d2b6da24af4a0af6bcc01f2c",
+      "bdlm_serving/methods/flowblock/profiles.py": "fa3f8893ecbd70436b9db9221dab02170708e06838ac332c3ec11c03156cdf75",
+      "bdlm_serving/methods/flowblock/w2.py": "28d92fe26533781b31cbe6ce9ff3231e7d283a7ef2992fba4fb360d1c856b59b",
+      "bdlm_serving/runtime/mixedq_request_srt.py": "14743540a0637cf4da57ed6b6cf7fe9aecbc59893651fd530f1abd91006dddeb",
+      "bdlm_serving/runtime/mixedq_srt.py": "e8a0c8812b8735cf37201601eda8ba0abe5d9eeb7009ffc1a854246ca009df3f",
+      "experiments/gemma-serving/native_fifo.py": "00fbbd03151efbf202bb393857ccf6c01bf1e6787d53d914c1a48207448dd225",
+      "experiments/sdar-serving/budget_wave.py": "d7bd74791992b31a428b3c2f82e0bd8b58a10c80b8225983939e6ad6ef25b572",
+      "release/benchmark_queue.py": "6db077bc0e08e36a0a4f848253439b93d4c4dac087b8b21d3977f2818ce37907",
+      "release/quality_recovery_20261211/llada.py": "0edeee7c545d17009327b3c43651dce9afa3d1213e1de00cc3a3bac990979b6f",
+      "release/quality_recovery_20261211/run_sdar.sh": "2a1e98f00f12851db7adad2668888785b4e6c493584d7c953b413b8680328ab9",
+      "release/sdar_gsm/run_gsm_mixedq.sh": "c7fd513fdb910d76b017e1c9b5b963492678965aea5d354e9ecc332af724e075",
+      "release/sdar_gsm/runner_mixedq.py": "2f152a0547d003cb2a2c9db53893297ef6f16d72916f77db398896dc827993d2",
+      "release/sdar_gsm/workload.py": "3e834346cd440e5aa322eed9002befa8c1d71e2d0f0f7b2b9088f46285f53bc8",
+      "tools/mixedq_flowblock_sdar_reference.py": "33dff2cb303478738b3c76b31da4b3c805beb961a61927867e1f61263ff6b32e",
+      "tools/mixedq_flowblock_speed.py": "0ba8cd1057662685eeb31feddc5402d3f6be9085afceb7c6fde8b24bcfcc62d4",
+      "tools/mixedq_flowblock_srt.py": "a3e5a2d6ae857e374ba88dc81950e2de86a9e325967d4e22ddac586d937c8568",
+      "tools/mixedq_h800_screen.sh": "921cb07e8adccae0a17cc34e8767b54a85bf6558f9083e4fd2046d4a66cadc45",
+      "tools/mixedq_scheduler32.py": "b51cdb4087a9b7df5c8e2a037e0b16caf516bd58dffb896cbb1b832f0c3009c0"
+    },
+    "source": "flowblock-w2-physical-20261212/soft-budget/code"
+  },
+  "variable-window": {
+    "patch": "variable-window.patch",
+    "sha256": {
+      "bdlm_serving/methods/flowblock/control.py": "517bb89bcb5d07ef365975ad0fec7e9b06a29269d2b6da24af4a0af6bcc01f2c",
+      "bdlm_serving/methods/flowblock/profiles.py": "73dfdf16c1eecd2fb4206e58ad48adeb5b281b417f74af8b7c47f6ef8cdae1b4",
+      "bdlm_serving/methods/flowblock/w2.py": "1706a612a0fb1f61d2ae47a3990c97e87b58f70969422883a80c3226a07e19fb",
+      "bdlm_serving/runtime/mixedq_request_srt.py": "14743540a0637cf4da57ed6b6cf7fe9aecbc59893651fd530f1abd91006dddeb",
+      "bdlm_serving/runtime/mixedq_srt.py": "b0c2654de0e1a93cdc9dfb3eae54434492cc12e14199e3b4bd8e404a68c7483d",
+      "tools/mixedq_flowblock_sdar_reference.py": "829e8feb96415bce9477f7e20af9e3ef077d70958666225a669258856587fbba",
+      "tools/mixedq_flowblock_speed.py": "9f328f27ec683577b2a7503fbcfb8c81c9f784bb07b3437ccb4de34f2e9a53a0",
+      "tools/mixedq_flowblock_srt.py": "49c8a438678e830be475172226432704504d10a0dd9d55c2b991f40d4993c8d5",
+      "tools/mixedq_h800_screen.sh": "19d3454c43fc9248107b47f94a482481bd0a63b443589468ba97036fe51bb396"
+    },
+    "source": "flowblock-w2-default-20261211/code"
+  }
+}

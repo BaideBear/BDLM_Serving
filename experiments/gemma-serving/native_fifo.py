@@ -60,7 +60,8 @@ class NativeResult:
 
     def __post_init__(self):
         if (not isinstance(self.rid, str) or not self.rid
-                or not isinstance(self.output_ids, tuple) or not self.output_ids
+                or not isinstance(self.output_ids, tuple)
+                or (not self.output_ids and self.stop != "eos")
                 or any(type(x) is not int or x < 0 for x in self.output_ids)):
             raise ValueError("invalid completed request identity or token IDs")
         if self.stop not in ("eos", "cap"):
@@ -110,7 +111,8 @@ class NativeBackend(Protocol):
 
 
 def run_fifo(requests, backend: NativeBackend, *, max_active=1,
-             clock=monotonic_ns, sleeper=sleep, progress=None):
+             clock=monotonic_ns, sleeper=sleep, progress=None, prefill_block=None,
+             prefill_min_block=False):
     """Run a finite ordered arrival queue, refilling before the next dispatch.
 
     Loading/tokenization happen before this function. All admission, prefill,
@@ -119,6 +121,8 @@ def run_fifo(requests, backend: NativeBackend, *, max_active=1,
     ``advance`` must return only after its reported GPU work has completed.
     """
     requests = tuple(requests)
+    if prefill_block is not None:
+        _integer(prefill_block, "prefill_block", 1)
     _integer(max_active, "max_active", 1)
     if max_active > backend.max_active:
         raise ValueError(f"{backend.identity['backend']} supports at most "
@@ -167,7 +171,12 @@ def run_fifo(requests, backend: NativeBackend, *, max_active=1,
                 raise RuntimeError("duplicate or foreign completion")
             for result in wave.completed:
                 request = request_by_id[result.rid]
-                if (result.prefill_q != len(request.input_ids)
+                prompt_q = len(request.input_ids)
+                if prefill_block is not None:
+                    prompt_q -= prompt_q % prefill_block
+                    if prefill_min_block:
+                        prompt_q = max(prefill_block, prompt_q)
+                if (result.prefill_q != prompt_q
                         or len(result.output_ids) > request.max_new_tokens
                         or (result.stop == "cap" and len(result.output_ids) != request.max_new_tokens)):
                     raise RuntimeError("completion differs from its prompt/cap contract")

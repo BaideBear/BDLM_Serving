@@ -140,6 +140,31 @@ def test_invalid_physical_or_completion_ledger_invalidates_run_and_releases(kind
     assert not backend.live
 
 
+def test_block_aligned_prefill_is_explicit_and_reports_physical_rows():
+    req = replace(request("a"), input_ids=(5,) * 37)
+
+    class AlignedPrefill(WaveBackend):
+        def advance(self, active):
+            wave = super().advance(active)
+            result, = wave.completed
+            return replace(wave, completed=(replace(result, prefill_q=32),))
+
+    backend = AlignedPrefill(dict(a=1))
+    with pytest.raises(RuntimeError, match="prompt/cap"):
+        run([req], backend)
+    assert not backend.live
+
+    report = fifo.run_fifo([req], AlignedPrefill(dict(a=1)), prefill_block=32, clock=Clock())
+    assert report["prompt_prefill_query_rows"] == 32
+
+
+def test_immediate_eos_is_a_successful_zero_token_completion():
+    result = Result("a", (), 0, "eos", 1, 32, 0, 0, 0)
+    assert result.committed_tokens == 0
+    with pytest.raises(ValueError):
+        replace(result, stop="cap")
+
+
 def test_failure_never_returns_a_successful_throughput_and_releases():
     backend = WaveBackend(dict(a=1, b=1))
 
