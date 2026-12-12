@@ -1,0 +1,7 @@
+e31956cd3b7a79b787ef64b6e87fdf11c325cd67c474e4a4e22bb40c5179f553  figures/bdlm-mixedq-no-soft-q-decode-cuda.png
+decbebbcb4e6764f33ca87f451f384ea1f262bd7a2a355ecf2cdfb64702ce30f  figures/bdlm-mixedq-no-soft-q-global.png
+f1999fae6727a77a6a5a280ead20c36d330dbeed497c5fb46d8d6253a13720b0  results/bdlm-flowblock-quality-bs16-threshold-rerun.csv
+e6addf66f2e755163d00e7b2e097d28d9ba93f1cf63e38dd3c0dd33708dc810e  results/bdlm-mixedq-longbench-bs256-confirmation.csv
+1dccfa68f58dac10243eceb792e37357f88bdaa8dfbca1160f57430a8a2b85b7  results/bdlm-mixedq-no-soft-q.csv
+19b667d45d3e58c3502b512388a20d256eea402be340b7234128e7fbc5c87134  source-overlays/flowblock-retest-profile.patch
+7ff4850362baeedef0797bbe0d5d10e1a8d676ee2c8dc55e7721a6d6ba8f6f9d  source-overlays/mixedq-budget-comparison.patch

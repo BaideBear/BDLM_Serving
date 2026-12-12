@@ -1,5 +1,7 @@
 # 单请求预算实验：共识与交接
 
+2026-12-12 补测：固定双块 FlowBlock 的 BS16 质量使用 LLaDA 解码 0.70、T2T 0.50，SDAR 解码 0.90、关闭 T2T。Mixed-Q 的同卡配对覆盖三套负载及九档 BS。LLaDA 的主要收益集中在 BS256，SDAR 全局吞吐中位下降 8.11%。[测试协议、评分及完整吞吐对照](../release/flowblock_mixedq_retest_20261212/)。
+
 2026-12-12：FlowBlock 的两个模型每次 decode forward 都为每个活跃请求计算两个完整块，
 包括未开块窗口和最后一个逻辑块右侧的填充块。开块、采样和提交遵循锁定的上游控制规则。
 ShareGPT、WildChat-1M、LongBench 的 54 个正式测速回执均通过每次参与 64 行的核验。

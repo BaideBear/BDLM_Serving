@@ -1,0 +1,3 @@
+# Keep source patch context and original CSV digests stable across checkouts.
+*.patch -whitespace
+*.csv -text whitespace=cr-at-eol

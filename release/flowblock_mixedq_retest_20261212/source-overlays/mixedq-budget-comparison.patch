@@ -1,0 +1,117 @@
+--- a/release/sdar_gsm/run_gsm_mixedq.sh
++++ b/release/sdar_gsm/run_gsm_mixedq.sh
+@@ -43,10 +43,7 @@
+ if [[ ${SDAR_ALLOW_CAPACITY_OVERFLOW:-0} == 1 ]]; then
+     args+=(--allow-capacity-overflow)
+ fi
+-if [[ -n ${SDAR_BS256_KV_POOL:-} ]]; then
+-    [[ "$bs" == 256 && "$SDAR_BS256_KV_POOL" =~ ^[0-9]+$ ]]
+-    args+=(--bs256-kv-pool "$SDAR_BS256_KV_POOL")
+-elif [[ ${SDAR_PAIRED_FIFO_KV_POOL:-0} == 1 ]]; then
++if [[ ${SDAR_PAIRED_FIFO_KV_POOL:-0} == 1 ]]; then
+     args+=(--paired-fifo-kv-pool)
+ fi
+ "$runtime/venv/bin/python" -m release.phase_gate measure -- \
+--- a/tools/mixedq_scheduler32.py
++++ b/tools/mixedq_scheduler32.py
+@@ -242,6 +242,9 @@
+         self.row_target = row_target
+         self.time_headroom = float(os.environ.get("SCHEDULER_PRICE_TIME_HEADROOM", "1.10") or 0)
+         self.row_targets = {}
++        self.row_time_budgets = {}
++        self.disable_soft_row_cap = (row_target is not None
++                                     and os.environ.get("LLADA_EXPERIMENT_DISABLE_SOFT_Q_CAP") == "1")
+         self.stage_mode = stage_mode
+         self.numeric_solver = numeric_solver
+         self.audit_same_state = False
+@@ -294,6 +297,7 @@
+                                   context="prompt32", phase="head", online=False)
+             if base["status"] != "unsupported" and base.get("iter"):
+                 cap = self.time_headroom * base["iter"]["p50_ms"]
++                self.row_time_budgets[n] = cap
+                 for total in self.db.support(n, context="prompt32", phase="head"):
+                     if total <= target:
+                         continue
+@@ -339,8 +343,14 @@
+             correction = self.prefix_cost.correction(self.n, rows, self.prefix_rows)
+             if correction is not None:
+                 adjustment, clipped = correction
+-                return dict(baseline, time_ms=baseline["time_ms"]+adjustment,
+-                            prefix_adjustment_ms=adjustment, prefix_clipped=clipped)
++                baseline = dict(baseline, time_ms=baseline["time_ms"]+adjustment,
++                                prefix_adjustment_ms=adjustment, prefix_clipped=clipped)
++        if self.disable_soft_row_cap and baseline["status"] != "unsupported":
++            original_limit = self.row_target_for(self.n)
++            time_budget = self.row_time_budgets.get(self.n)
++            if (rows > original_limit and time_budget is not None
++                    and baseline["time_ms"] > time_budget):
++                return dict(baseline, status="unsupported", time_ms=None, reason="existing_time_budget")
+         return baseline
+ 
+     def request_menu(self, state, head, mud, successor, *, counts=None):
+@@ -494,7 +504,8 @@
+         start = perf_counter_ns()
+         physical_limit = self.db.config["runtime_row_limit"]
+         minimum = batch.row_floor() if self.row_target is not None else None
+-        row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
++        target = None if self.disable_soft_row_cap else self.row_target_for(self.n)
++        row_limit = decoder_row_limit(physical_limit, target, minimum,
+                                       strict=self.stage_mode is not None)
+         stage = None
+         if self.stage_mode is not None:
+@@ -758,8 +769,9 @@
+         minimum = None
+         if self.row_target is not None:
+             minimum = sum(min(action.rows for action in menu) for menu in menus)
+-            row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
+-                                          strict=self.stage_mode is not None)
++            if not self.disable_soft_row_cap:
++                row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
++                                              strict=self.stage_mode is not None)
+         price_fallback = False
+         best, coverage = None, {}
+         if self.price_search:
+@@ -1067,20 +1079,11 @@
+         fa2_reuse = DecoderFA2Workspace(runner.device)
+         fa2_setup_ms = elapsed(mark)
+     capacity = driver.available()
+-    finite = request_count is not None
+-    required_kv = n * (max(len(p) for _, p in prompts) + CAP)
+-    kv_admission_policy = "max prompt per request"
+-    if finite and required_kv > capacity["kv_slots"]:
+-        from release.benchmark_queue import quality_speed_queue, resident_kv_bound
+-
+-        if quality_speed_queue():
+-            prompt_lengths = (len(prompt) for _, prompt in islice(cycle(prompts), request_count))
+-            required_kv = resident_kv_bound(prompt_lengths, n, CAP, alignment=B)
+-            kv_admission_policy = "largest live subset at full cap"
+-    if n > capacity["request_rows"] or required_kv > capacity["kv_slots"]:
++    if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
+         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
+     if n*B > policy.db.config["runtime_row_limit"]:
+         raise ValueError("FIFO cannot admit even one full head block per request under the row cap")
++    finite = request_count is not None
+     record_q64_counts = finite and os.environ.get("SCHEDULER_RECORD_Q64_COUNTS") == "1"
+     if finite and (request_count < 2*n or complete_first_cycle or delayed_prefill or mixed_prefill
+                    or inspect_wave or replay_rounds or trace_retention != "events"):
+@@ -1830,8 +1833,6 @@
+             prefill_ms=sum(r["prefill_ms"] for r in rounds), initial_ms=initial_ms,
+             active_hist=dict(Counter(r["n_actual"] for r in rounds)),
+             occupancy_when_work_remains=dict(Counter(r["n_actual"] for r in rounds if r["remaining_at_start"] >= n)),
+-            kv_admission_policy=kv_admission_policy, kv_admission_required_tokens=required_kv,
+-            kv_admission_available_tokens=capacity["kv_slots"],
+             fallback_waves=sum(r["fallback"] is not None for r in rounds), allocator_restored=True)
+ 
+     trace_unpack_ms = 0.
+@@ -2708,7 +2709,10 @@
+                                                  policy, request_count=args.fixed_request_count, **run_options)
+                     summary.update(warmup_requests=warm_count, warmup_seconds=warm_seconds,
+                                    queue_sha256=env["queue_sha256"], seed=args.seed, cohort=args.cohort,
+-                                   model="llada21-mini", method="Mixed-Q")
++                                   model="llada21-mini", method="Mixed-Q",
++                                   soft_row_cap_enabled=not policy.disable_soft_row_cap,
++                                   time_headroom=policy.time_headroom,
++                                   physical_row_limit=policy.db.config["runtime_row_limit"])
+                 else:
+                     rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
+                                                  policy, **run_options)

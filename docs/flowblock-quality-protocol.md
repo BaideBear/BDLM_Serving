@@ -1,5 +1,7 @@
 # FlowBlock 统一参数与质量测试口径
 
+本页记录原始解码阈值 0.50 的实验口径。后续 BS16 质量复测使用 LLaDA 解码 0.70、T2T 0.50 和 SDAR 解码 0.90，沿用固定双块。[补测协议和评分](../release/flowblock_mixedq_retest_20261212/#flowblock-质量复测)。
+
 ShareGPT、WildChat、LongBench 的吞吐测试，以及 GSM8K、HumanEval、MBPP full、IFEval 的质量测试和负载测速，统一采用下面的 FlowBlock 参数。质量测试使用同一工作点，四个数据集分别推理和评分。
 
 | 参数 | LLaDA 2.1-mini | SDAR-8B-Chat-b32 |

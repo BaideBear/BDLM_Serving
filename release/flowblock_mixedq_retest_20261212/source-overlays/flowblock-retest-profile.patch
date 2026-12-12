@@ -1,0 +1,25 @@
+--- a/bdlm_serving/methods/flowblock/profiles.py
++++ b/bdlm_serving/methods/flowblock/profiles.py
+@@ -1,10 +1,9 @@
+-"""Shared default settings from the pinned FlowBlock public entry point."""
++"""Frozen decoding profiles for the two-model threshold rerun."""
+ 
+ from dataclasses import dataclass
+ 
+ WINDOW = 2
+ SPAWN_THRESHOLD = .6
+-DECODE_THRESHOLD = .5
+ 
+ 
+ @dataclass(frozen=True)
+@@ -18,8 +17,8 @@
+ def profile_for(model):
+     """Apply one FlowBlock operating point across every workload."""
+     if model == "llada":
+-        return Profile(SPAWN_THRESHOLD, DECODE_THRESHOLD, .0, 16)
++        return Profile(SPAWN_THRESHOLD, .70, .50, 16)
+     if model == "sdar":
+         # SDAR's model bridge has no T2T capability.
+-        return Profile(SPAWN_THRESHOLD, DECODE_THRESHOLD, 2., 0)
++        return Profile(SPAWN_THRESHOLD, .90, 2., 0)
+     raise ValueError(f"unsupported FlowBlock model: {model}")
