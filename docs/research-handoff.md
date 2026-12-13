@@ -1,5 +1,7 @@
 # 单请求预算实验：共识与交接
 
+2026-12-13：[LLaDA 2.0-mini 运行时提速归档](../release/llada20_runtime_speed_20261213/)保留可选的 KV 前缀、设备读回和原生账本优化，以及三套负载的 27 项测速结果。LongBench BS64/128/256 同卡配对使用 0% 时间余量和关闭软 Q 上限，分别提升 17.6%、24.7%、35.0%。LongBench BS256 对同卡同预热 FOCUS 领先 12.2%，三个 BS1 点相对历史档案均小幅回落。
+
 2026-12-12 补测：固定双块 FlowBlock 的 BS16 质量使用 LLaDA 解码 0.70、T2T 0.50，SDAR 解码 0.90、关闭 T2T。Mixed-Q 的同卡配对覆盖三套负载及九档 BS。LLaDA 的主要收益集中在 BS256，SDAR 全局吞吐中位下降 8.11%。[测试协议、评分及完整吞吐对照](../release/flowblock_mixedq_retest_20261212/)。
 
 2026-12-12：FlowBlock 的两个模型每次 decode forward 都为每个活跃请求计算两个完整块，

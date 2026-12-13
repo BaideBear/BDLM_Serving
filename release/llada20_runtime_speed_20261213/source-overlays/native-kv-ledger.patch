@@ -1,0 +1,17 @@
+diff --git a/bdlm_serving/runtime/mixedq_request_srt.py b/bdlm_serving/runtime/mixedq_request_srt.py
+--- a/bdlm_serving/runtime/mixedq_request_srt.py
++++ b/bdlm_serving/runtime/mixedq_request_srt.py
+@@ -345,6 +345,13 @@
+         if len(cached) >= size and cached[:size] == expected[:size]:
+             valid = valid.difference(prefix.position_set)
+             prefix_rows = size
++    if frozen and prefix is None and type(cached) is list and type(expected) is list:
++        from . import _mixedq_gap_kv_ledger
++
++        debt = _mixedq_gap_kv_ledger.scan(cached, expected, valid, state.spec.prompt_ids)
++        if debt != dirty:
++            raise RuntimeError("KV token versions diverged from prompt or dirty debt")
++        return debt, 0
+     debt = {p for p in valid if cached[p] != expected[p]}
+     if debt != dirty or tuple(cached[:state.origin]) != state.spec.prompt_ids:
+         raise RuntimeError("KV token versions diverged from prompt or dirty debt")

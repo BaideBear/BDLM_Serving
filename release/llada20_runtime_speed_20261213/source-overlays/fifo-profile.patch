@@ -1,0 +1,407 @@
+diff --git a/bdlm_serving/methods/t2t/mud_response.py b/bdlm_serving/methods/t2t/mud_response.py
+--- a/bdlm_serving/methods/t2t/mud_response.py
++++ b/bdlm_serving/methods/t2t/mud_response.py
+@@ -33,7 +33,7 @@
+     """Fit the published M2T/F estimator from the checked atlas numeric export."""
+ 
+     def __init__(self, data, *, model, index_sha256):
+-        B = {"llada21": 32, "gemma": 256, "sdar": 32}[model]
++        B = {"llada20": 32, "llada21": 32, "gemma": 256, "sdar": 32}[model]
+         if (data["model"], data["B"], data["index_sha256"]) != (model, B, index_sha256):
+             raise ValueError("response corpus identity mismatch")
+         self.B = B
+diff --git a/bdlm_serving/runtime/mixedq_gain_table.py b/bdlm_serving/runtime/mixedq_gain_table.py
+--- a/bdlm_serving/runtime/mixedq_gain_table.py
++++ b/bdlm_serving/runtime/mixedq_gain_table.py
+@@ -37,7 +37,7 @@
+ 
+ 
+ def build_gain_table(atlas_path, output, *, index_sha256, model="llada21"):
+-    if model not in ("llada21", "sdar"):
++    if model not in ("llada20", "llada21", "sdar"):
+         raise ValueError("dense gain tables are only supported for B32 models")
+     raw = atlas_path.read_bytes()
+     atlas = MUDResponse(json.loads(raw), model=model, index_sha256=index_sha256)
+@@ -59,6 +59,6 @@
+     parser.add_argument("atlas", type=Path)
+     parser.add_argument("out", type=Path)
+     parser.add_argument("--index-sha256", required=True)
+-    parser.add_argument("--model", choices=("llada21", "sdar"), default="llada21")
++    parser.add_argument("--model", choices=("llada20", "llada21", "sdar"), default="llada21")
+     args = parser.parse_args()
+     build_gain_table(args.atlas, args.out, index_sha256=args.index_sha256, model=args.model)
+diff --git a/bdlm_serving/runtime/mixedq_llada_v1.py b/bdlm_serving/runtime/mixedq_llada_v1.py
+--- a/bdlm_serving/runtime/mixedq_llada_v1.py
++++ b/bdlm_serving/runtime/mixedq_llada_v1.py
+@@ -257,7 +257,11 @@
+ 
+ _ROWS_ONLY = object()
+ # Torch compares the original scalar against a float32 confidence tensor.
+-_MASK_THRESHOLD = unpack("=f", pack("=f", .85))[0]
++MASK_THRESHOLD = float(environ.get("LLADA_MIXEDQ_MASK_THRESHOLD", ".85"))
++EDIT_THRESHOLD = float(environ.get("LLADA_MIXEDQ_EDIT_THRESHOLD", ".50"))
++if not (0 <= MASK_THRESHOLD <= 1 and 0 <= EDIT_THRESHOLD <= 1):
++    raise ValueError("Mixed-Q LLaDA thresholds must be in [0, 1]")
++_MASK_THRESHOLD_F32 = unpack("=f", pack("=f", MASK_THRESHOLD))[0]
+ 
+ 
+ @dataclass(frozen=True)
+@@ -272,12 +276,12 @@
+     if owner is not None:
+         group = [i for i, (pos, old) in enumerate(zip(sampled, old_ids, strict=True))
+                  if old == mask_id and pos // B == owner]
+-        if not any(scores.confidence[i] > _MASK_THRESHOLD for i in group):
++        if not any(scores.confidence[i] > _MASK_THRESHOLD_F32 for i in group):
+             weak = max(group, key=scores.confidence.__getitem__)
+     return {pos: token
+             for i, (pos, old, token, conf) in enumerate(zip(sampled, old_ids, scores.drafts,
+                                                            scores.confidence, strict=True))
+-            if token != old and (i == weak or conf > (_MASK_THRESHOLD if old == mask_id else .50))}
++            if token != old and (i == weak or conf > (_MASK_THRESHOLD_F32 if old == mask_id else EDIT_THRESHOLD))}
+ 
+ 
+ def _draft_confidence(scores):
+@@ -407,7 +411,8 @@
+             self.spawn_fired = 5*accepted >= 4*len(observed)
+         if host_scores:
+             return _select_host_edits(sampled, old_ids, self.sampled_scores, mask_id)
+-        return select_edits(sampled, old_ids, token.T, conf.T, mask_id)
++        return select_edits(sampled, old_ids, token.T, conf.T, mask_id,
++                            mask_threshold=MASK_THRESHOLD, edit_threshold=EDIT_THRESHOLD)
+ 
+ 
+ class _PaidEventCount:
+diff --git a/experiments/t2t/serving_slots/ordered_p/llada_fixed_request.py b/experiments/t2t/serving_slots/ordered_p/llada_fixed_request.py
+--- a/experiments/t2t/serving_slots/ordered_p/llada_fixed_request.py
++++ b/experiments/t2t/serving_slots/ordered_p/llada_fixed_request.py
+@@ -6,18 +6,18 @@
+ from .llada_v5_2b import FixedRequest, P
+ 
+ 
+-def select_edits(sampled, old_ids, draft, confidence, mask_id):
++def select_edits(sampled, old_ids, draft, confidence, mask_id, *, mask_threshold=.85, edit_threshold=.50):
+     """Keep the weak fallback only in the earliest sampled block with a MASK."""
+     old = draft.new_tensor([old_ids])
+     idx = draft.new_tensor(sampled)
+     masked = old == mask_id
+-    natural = masked & (confidence > .85)
++    natural = masked & (confidence > mask_threshold)
+     owner = next((r//B for r,t in zip(sampled,old_ids) if t == mask_id), None)
+     if owner is not None:
+         group = masked & (idx // B == owner)
+         if not (natural & group).any():
+             natural[0, confidence.masked_fill(~group, -torch.inf)[0].argmax()] = True
+-    write = (natural | (~masked & (confidence > .50))) & (draft != old)
++    write = (natural | (~masked & (confidence > edit_threshold))) & (draft != old)
+     return dict(zip(idx[write[0]].tolist(),draft[write].tolist()))
+ 
+ 
+diff --git a/release/quality_recovery_20261211/llada.py b/release/quality_recovery_20261211/llada.py
+--- a/release/quality_recovery_20261211/llada.py
++++ b/release/quality_recovery_20261211/llada.py
+@@ -4,6 +4,7 @@
+ 
+ import argparse
+ import ctypes
++from hashlib import sha256
+ import json
+ import os
+ from pathlib import Path
+@@ -42,6 +43,8 @@
+     parser.add_argument("--batch", type=int, choices=BATCHES, required=True)
+     parser.add_argument("--price-library", type=Path)
+     parser.add_argument("--quote-extension", type=Path)
++    parser.add_argument("--llada-profile", choices=("llada20", "llada21"), default="llada21")
++    parser.add_argument("--tpf-inputs", type=Path, help="LLaDA 2.0 TPF index, export and gain table")
+     parser.add_argument("--fixed-arm", choices=("q4", "q8", "q16", "q32", "q32-2b"))
+     parser.add_argument("--head-mask-gate", default="0", help="maximum head MASKs or off")
+     args = parser.parse_args()
+@@ -51,18 +54,23 @@
+         parser.error("the registered fixed quality profile uses BS64")
+     if args.head_mask_gate != "off" and not args.head_mask_gate.isdecimal():
+         parser.error("head-mask gate must be a nonnegative integer or off")
+-    if not args.fixed_arm and (not args.price_library or not args.quote_extension):
+-        parser.error("the throughput profile requires --price-library and --quote-extension")
++    if not args.price_library or (not args.fixed_arm and not args.quote_extension):
++        parser.error("all profiles require --price-library; throughput also requires --quote-extension")
+     target_override = os.environ.get("LLADA_EXPERIMENT_SOFT_Q_TARGET")
+     if target_override is not None and (args.fixed_arm or not target_override.isascii()
+                                        or not target_override.isdecimal() or int(target_override) < 1):
+         parser.error("LLADA_EXPERIMENT_SOFT_Q_TARGET requires a positive dynamic budget")
++    if args.llada_profile == "llada20":
++        if args.tpf_inputs is None or args.head_mask_gate != "0":
++            parser.error("LLaDA 2.0 requires a TPF atlas and h=0")
++        os.environ.update(LLADA_MIXEDQ_MASK_THRESHOLD=".95", LLADA_MIXEDQ_EDIT_THRESHOLD="1")
+     soft_query_target = target_override if target_override is not None else "2320"
+ 
+     os.environ.update(
+         CUDA_VISIBLE_DEVICES=args.gpu,
+-        SCHEDULER_PRICE_TIME_HEADROOM="1.10",
++        SCHEDULER_PRICE_TIME_HEADROOM="1.0",
+     )
++    os.environ["SCHEDULER_DISABLE_SOFT_ROW_CAP"] = "1" if target_override is None else "0"
+     if args.head_mask_gate == "off":
+         os.environ.pop("BDLM_2B_HEAD_MASK_GATE", None)
+     else:
+@@ -99,27 +107,29 @@
+     batch = args.batch
+     captured = {}
+ 
++    atlas_root = args.tpf_inputs if args.llada_profile == "llada20" else INPUTS / "atlas180"
++    atlas = atlas_root / f"response-{args.llada_profile}-180.json"
++    atlas_index = (sha256((atlas_root / "index.json").read_bytes()).hexdigest()
++                   if args.llada_profile == "llada20" else ATLAS_INDEX)
++    timedb = TIMEDB / "per-batch-200-step4-16/llada21/timedb.json"
+     if args.fixed_arm:
+         count, warmup = measurement_count(len(samples), batch), 0
+-        atlas, timedb = INPUTS / "response-llada21.json", TIMEDB / "per-batch-200/llada21/timedb.json"
+-        seed, cohort = 20261203, "frozen90"
++        seed, cohort = 20261203, "extension90"
+     else:
+         count = measurement_count(len(samples), batch) if quality_speed else (256 if batch < 16 else 1024)
+         if not quality_speed and len(samples) < count:
+             parser.error(f"the throughput profile requires at least {count} samples")
+         warmup = 4 * batch if batch <= 64 else 512 if batch == 256 else 256
+-        atlas = INPUTS / "atlas180/response-llada21-180.json"
+-        timedb = TIMEDB / "per-batch-200-step4-16/llada21/timedb.json"
+         seed, cohort = 20261206, "extension90"
+         os.environ.update(
+-            SCHEDULER_NATIVE_PRICE_LIB=str(args.price_library.resolve()),
+             SCHEDULER_GC_OFF="1",
+             SCHEDULER_HOST_KV_LEASES="1",
+             SCHEDULER_DEFER_LAST_PROMPT_CHECK="1",
+             SCHEDULER_COMPACT_PRIVATE_OWNERSHIP="1",
+             SCHEDULER_PRIVATE_SLOT_PREFIX="1",
+         )
+-        ctypes.CDLL(os.environ["SCHEDULER_NATIVE_PRICE_LIB"], mode=ctypes.RTLD_GLOBAL)
++    os.environ["SCHEDULER_NATIVE_PRICE_LIB"] = str(args.price_library.resolve())
++    ctypes.CDLL(os.environ["SCHEDULER_NATIVE_PRICE_LIB"], mode=ctypes.RTLD_GLOBAL)
+ 
+     import tools.mixedq_scheduler32 as scheduler
+ 
+@@ -156,21 +166,32 @@
+         "--steady-windows", "2", "--decoder-moe-arm", "tuned_decoder_moe",
+         "--trace-retention", "events", "--batch-frozen-sampling",
+         "--use-committed-prefix", "--use-logit-extrema", "--use-prefill-kv-only", "--use-host-edits",
++        "--llada-profile", args.llada_profile, "--atlas-index-sha256", atlas_index,
++        "--paired-decoder-moe-config", str(INPUTS / "moe.json"), "--probe-other-h800",
++        "--use-setwise-slot-checks", "--use-price-solver", "--use-shared-quote-menu",
++        "--paired-gain-table", str(atlas_root / "gain-table-180.npz"),
++        "--paired-counted-menu", str(args.price_library.resolve()),
+     ]
+     if not args.fixed_arm:
+         sys.argv.extend([
+-            "--atlas-index-sha256", ATLAS_INDEX, "--price-row-target", soft_query_target,
+-            "--paired-decoder-moe-config", str(INPUTS / "moe.json"), "--probe-other-h800",
+-            "--use-setwise-slot-checks", "--use-price-solver", "--use-shared-quote-menu",
++            "--price-row-target", soft_query_target,
+             "--native-numeric-menus", str(args.quote_extension.resolve()),
+             "--numeric-menu-columns", "--numeric-joint-menu", "--numeric-eos-menu",
+             "--batched-quote", "--bracket-price",
+-            "--paired-gain-table", str(INPUTS / "atlas180/gain-table-180.npz"),
+-            "--paired-counted-menu", str(args.price_library.resolve()),
+             "--native-budget-validator", "--packed-paid-head", "--use-read-ownership",
+             "--compact-decoder-audit", "--unique-prompt-ownership", "--freeze-startup-gc",
+         ])
++    from bdlm_serving.runtime.mixedq_llada_v1 import EDIT_THRESHOLD, MASK_THRESHOLD
++
+     scheduler.main()
++    (args.output / "decode-policy.json").write_text(json.dumps({
++        "mask_threshold": MASK_THRESHOLD,
++        "edit_threshold": EDIT_THRESHOLD,
++        "head_mask_gate": args.head_mask_gate,
++        **({"model_profile": args.llada_profile} if args.llada_profile == "llada20" else {}),
++        "fixed_arm": args.fixed_arm,
++        "soft_q_enabled": not args.fixed_arm and target_override is not None,
++    }, sort_keys=True) + "\n")
+ 
+     if args.fixed_arm or quality_speed:
+         ordered = {}
+diff --git a/tools/mixedq_llada_runner.py b/tools/mixedq_llada_runner.py
+--- a/tools/mixedq_llada_runner.py
++++ b/tools/mixedq_llada_runner.py
+@@ -37,7 +37,7 @@
+         f = path / name
+         hashes[name] = hashlib.sha256(f.read_bytes()).hexdigest()
+         if hashes[name] != manifest[name]["sha256"]:
+-            raise ValueError(f"{f}: does not match frozen LLaDA 2.1 checkpoint SHA-256")
++            raise ValueError(f"{f}: does not match the frozen LLaDA checkpoint SHA-256")
+     config = json.loads((path / metadata[0]).read_text())
+     if config.get("architectures") != [ARCH]:
+         raise ValueError(f"Expected {ARCH}; got {config.get('architectures')!r}")
+diff --git a/tools/mixedq_scheduler32.py b/tools/mixedq_scheduler32.py
+--- a/tools/mixedq_scheduler32.py
++++ b/tools/mixedq_scheduler32.py
+@@ -242,6 +242,9 @@
+         self.row_target = row_target
+         self.time_headroom = float(os.environ.get("SCHEDULER_PRICE_TIME_HEADROOM", "1.10") or 0)
+         self.row_targets = {}
++        self.row_time_budgets = {}
++        self.disable_soft_row_cap = (row_target is not None
++                                     and os.environ.get("SCHEDULER_DISABLE_SOFT_ROW_CAP") == "1")
+         self.stage_mode = stage_mode
+         self.numeric_solver = numeric_solver
+         self.audit_same_state = False
+@@ -294,6 +297,7 @@
+                                   context="prompt32", phase="head", online=False)
+             if base["status"] != "unsupported" and base.get("iter"):
+                 cap = self.time_headroom * base["iter"]["p50_ms"]
++                self.row_time_budgets[n] = cap
+                 for total in self.db.support(n, context="prompt32", phase="head"):
+                     if total <= target:
+                         continue
+@@ -339,8 +343,14 @@
+             correction = self.prefix_cost.correction(self.n, rows, self.prefix_rows)
+             if correction is not None:
+                 adjustment, clipped = correction
+-                return dict(baseline, time_ms=baseline["time_ms"]+adjustment,
+-                            prefix_adjustment_ms=adjustment, prefix_clipped=clipped)
++                baseline = dict(baseline, time_ms=baseline["time_ms"]+adjustment,
++                                prefix_adjustment_ms=adjustment, prefix_clipped=clipped)
++        if self.disable_soft_row_cap and baseline["status"] != "unsupported":
++            original_limit = self.row_target_for(self.n)
++            time_budget = self.row_time_budgets.get(self.n)
++            if (rows > original_limit and time_budget is not None
++                    and baseline["time_ms"] > time_budget):
++                return dict(baseline, status="unsupported", time_ms=None, reason="existing_time_budget")
+         return baseline
+ 
+     def request_menu(self, state, head, mud, successor, *, counts=None):
+@@ -494,7 +504,8 @@
+         start = perf_counter_ns()
+         physical_limit = self.db.config["runtime_row_limit"]
+         minimum = batch.row_floor() if self.row_target is not None else None
+-        row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
++        target = None if self.disable_soft_row_cap else self.row_target_for(self.n)
++        row_limit = decoder_row_limit(physical_limit, target, minimum,
+                                       strict=self.stage_mode is not None)
+         stage = None
+         if self.stage_mode is not None:
+@@ -758,8 +769,9 @@
+         minimum = None
+         if self.row_target is not None:
+             minimum = sum(min(action.rows for action in menu) for menu in menus)
+-            row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
+-                                          strict=self.stage_mode is not None)
++            if not self.disable_soft_row_cap:
++                row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
++                                              strict=self.stage_mode is not None)
+         price_fallback = False
+         best, coverage = None, {}
+         if self.price_search:
+@@ -1087,6 +1099,14 @@
+         raise ValueError("fixed-count runs require compact traces and standalone dynamic refill")
+     queue = enumerate(islice(cycle(prompts), request_count) if finite else cycle(prompts))
+     finite_completed = set()
++    gap_profile = os.environ.get("MIXEDQ_GAP_PROFILE") if finite else None
++    gap_counts = Counter()
++    gap_history = []
++    gap_outputs = {}
++    gap_profiler = None
++    if gap_profile:
++        import cProfile
++        gap_profiler = cProfile.Profile()
+     finite_stops = Counter()
+     timer = WaveTiming(runner.device, thread_phases=gc_events is not None)
+     replay_rounds = frozenset(replay_rounds)
+@@ -1428,6 +1448,8 @@
+                 chooser.audit_same_state = WARMUP <= i < WARMUP + MEASURED
+                 if i-WARMUP in replay_rounds:
+                     chooser.audit_same_state = "execute"
++            if gap_profiler is not None and i in (95, 319):
++                gap_profiler.enable()
+             choose_start = perf_counter_ns()
+             quote_wave = driver.decoder_wave
+             if audit_price and i < WARMUP:
+@@ -1494,6 +1516,8 @@
+             if reuse_prewrite_head and i <= WARMUP:
+                 for live in ready:
+                     live.state.audit_prewrite_head = i < WARMUP
++            if finite:
++                gap_before_decode = elapsed(start)
+             timer.begin()
+             record_decoder_trace = not finite and not (compact_decoder_audit and following and tail_delivery is None)
+             with fa2_reuse.wave() if fa2_reuse is not None else nullcontext():
+@@ -1757,9 +1781,30 @@
+                         raise RuntimeError("fixed FIFO returned the same request twice")
+                     finite_completed.add(rid)
+                     finite_stops[request["reason"]] += 1
++                    gap_outputs[rid] = (request["reason"], request["output_ids"])
+                     driver.report["requests"].pop(rid)
+                 driver.report["prefill_waves"].clear()
+                 driver.report["decoder_waves"].clear()
++                phase_ms = timing["phase_wall_ms"]
++                wave_ms = elapsed(start)
++                gap_counts.update({
++                    "wave_wall_ms": wave_ms,
++                    "planner_wall_ms": selection["planner_ms"],
++                    "prefill_call_wall_ms": prefill_ms,
++                    "decode_wall_ms": timing["iteration_wall_ms"],
++                    "decode_cuda_ms": timing["forward_cuda_ms"],
++                    "before_decode_other_ms": gap_before_decode - selection["planner_ms"] - prefill_ms,
++                    "after_decode_other_ms": wave_ms - gap_before_decode - timing["iteration_wall_ms"],
++                })
++                gap_counts.update({f"decode/{name}": ms for name, ms in phase_ms.items()})
++                if (i+1) % 100 == 0:
++                    gap_history.append((i+1, gap_counts.copy()))
++                if gap_profiler is not None:
++                    if i in (106, 330):
++                        gap_profiler.disable()
++                        gap_profiler.dump_stats(gap_profile)
++                    if (i+1) % 100 == 0:
++                        print("GAP_PROFILE " + json.dumps({"round": i+1, **gap_counts}), flush=True)
+                 continue
+             if following:
+                 followup["decoder_F"] += 1
+@@ -1827,6 +1872,9 @@
+             prefill_F=sum(r["prefill_F"] for r in rounds),
+             prompt_Q=sum(r["prefill_Q"] for r in rounds), stop_reasons=dict(finite_stops),
+             forward_cuda_ms=sum(r["forward_cuda_ms"] for r in rounds),
++            gap_timing_ms=dict(gap_counts), gap_checkpoints=gap_history,
++            gap_output_sha256=fingerprint(gap_outputs),
++            gap_output_per_request={rid: fingerprint(output) for rid, output in gap_outputs.items()},
+             prefill_ms=sum(r["prefill_ms"] for r in rounds), initial_ms=initial_ms,
+             active_hist=dict(Counter(r["n_actual"] for r in rounds)),
+             occupancy_when_work_remains=dict(Counter(r["n_actual"] for r in rounds if r["remaining_at_start"] >= n)),
+@@ -1925,6 +1973,7 @@
+     parser = ArgumentParser(description=__doc__)
+     for flag in ("checkpoint", "checkout", "corpus", "atlas", "timedb", "out"):
+         parser.add_argument(f"--{flag}", type=Path, required=True)
++    parser.add_argument("--llada-profile", choices=("llada20", "llada21"), default="llada21")
+     parser.add_argument("--atlas-index-sha256", default=ATLAS_SHA,
+                         help="sha256 of the 180-question index that produced --atlas")
+     parser.add_argument("--count", type=int, choices=COUNTS, required=True)
+@@ -2351,9 +2400,9 @@
+         parser.error("cross-card TimeDB use requires detailed replay, a controlled row sweep, or paired validation")
+     args.benchmark = False
+     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
+-    atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=args.atlas_index_sha256)
++    atlas = MUDResponse(json.loads(atlas_bytes), model=args.llada_profile, index_sha256=args.atlas_index_sha256)
+     gain_table = (GainTable(args.paired_gain_table, atlas_sha256=sha256(atlas_bytes).hexdigest(),
+-                            block_size=B, offers=OFFERS) if args.paired_gain_table else None)
++                            block_size=B, offers=OFFERS, model=args.llada_profile) if args.paired_gain_table else None)
+     db = TimeDB(json.loads(db_bytes))
+     if args.row_cap_sweep and max(args.row_cap_sweep) >= db.config["runtime_row_limit"]:
+         parser.error("sweep targets must be below the runtime physical row limit")
+@@ -2410,7 +2459,7 @@
+         parser.error("allocator diagnostic requires a fixed-target Host KV run with prompt allocation traces")
+     allocator_probe = check_allocator_timedb(db.config, expected_db, diagnostic=allocator_ab)
+     prompts, special = workload(args.corpus, args.checkpoint, args.seed, args.cohort)
+-    config, _ = srt.check_checkpoint(args.checkpoint, srt.ROOT/"benchmarks/checkpoints/llada21.json")
++    config, _ = srt.check_checkpoint(args.checkpoint, srt.ROOT/"benchmarks/checkpoints"/f"{args.llada_profile}.json")
+     props = torch.cuda.get_device_properties(0)
+     if db.config["GPU"] != str(props.uuid) and (not args.probe_other_h800 or "H800" not in props.name):
+         raise ValueError("this pilot uses TimeDB from the same physical H800")
+@@ -2708,7 +2757,11 @@
+                                                  policy, request_count=args.fixed_request_count, **run_options)
+                     summary.update(warmup_requests=warm_count, warmup_seconds=warm_seconds,
+                                    queue_sha256=env["queue_sha256"], seed=args.seed, cohort=args.cohort,
+-                                   model="llada21-mini", method="Mixed-Q")
++                                   model=f"{args.llada_profile}-mini", method="Mixed-Q",
++                                   soft_row_cap_enabled=(policy.row_target is not None and
++                                                         not policy.disable_soft_row_cap),
++                                   time_headroom=policy.time_headroom,
++                                   physical_row_limit=policy.db.config["runtime_row_limit"])
+                 else:
+                     rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
+                                                  policy, **run_options)

@@ -4,6 +4,8 @@
 
 [HTML 报告](docs/quality-recovery-20261211.html) · [数据与运行身份](release/quality_recovery_20261211/) · [完整发布入口](release/README.md) · [研究交接](docs/research-handoff.md)
 
+[2026-12-13 LLaDA 2.0-mini 运行时提速](release/llada20_runtime_speed_20261213/)归档三套负载的 27 项吞吐、与 FOCUS 的全局吞吐对照、阶段计时和可选优化配置。LongBench BS64/128/256 的同卡、同 0% 余量配对，全局吞吐分别提高 17.6%、24.7%、35.0%。
+
 [2026-12-12 实验归档](release/flowblock_20261212/)包含固定双块 FlowBlock、四个质量负载的 Mixed-Q 吞吐与评分、历史质量复评、Q64 软预算配对和复现入口。
 
 <a id="flowblock-mixedq-retest-20261212"></a>
