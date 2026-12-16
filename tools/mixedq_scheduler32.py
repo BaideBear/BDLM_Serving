@@ -2398,8 +2398,12 @@ def main():
     checkpoint_config = fingerprint(json.loads((args.checkpoint/"config.json").read_text()))
     import torch
 
+    from bdlm_serving.runtime import mixedq_tp as _mixedq_tp
+
+    _group = _mixedq_tp.from_env()
+    _tp = _group.size if _group is not None else 1
     expected_db = dict(model="llada21", cap=CAP, prompt_length=32, decoder_attention="flashinfer_fa2",
-                       experts="sglang_FusedMoE", dtype="bf16", tp=1, eager=True, upstream=srt.PIN,
+                       experts="sglang_FusedMoE", dtype="bf16", tp=_tp, eager=True, upstream=srt.PIN,
                        checkpoint_config=checkpoint_config, cuda=torch.version.cuda, torch=str(torch.__version__),
                        flashinfer=version("flashinfer-python"), transformers=version("transformers"),
                        allocator=os.environ.get("PYTORCH_ALLOC_CONF"))
