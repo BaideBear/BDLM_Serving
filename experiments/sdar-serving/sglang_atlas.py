@@ -167,7 +167,8 @@ def main(argv=None):
         completed_trajectories=[], inputs=frozen, protocol=protocol,
         checkout=str(args.checkout.resolve()),
         code_sha256={Path(file).name: sha256(Path(file).read_bytes()).hexdigest()
-                     for file in (__file__, backend_module.__file__)},
+                     for file in (__file__, backend_module.__file__,
+                                  atlas.__file__, protocol_module.__file__)},
         differences_from_llada={
             "native": "SDAR atlas B32 mother; candidates use FrozenAtlasRequest ordinary rows and are not same-policy parity arms",
             "uniform": "FrozenAtlasRequest ordinary row/debt policy; SDAR checkpoint sampling and per-block fallback remain model-specific",

@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# Seal the two SDAR-30B atlas shards (TP1 probe 0..2, TP2 run 3..179) into an attribution
-# receipt, export the estimator input and materialise the M2T gain table.
+# Seal a complete SDAR-30B TP2 atlas into an attribution receipt, export the
+# estimator input and materialise the M2T gain table.
 set -euo pipefail
 S=${1:?tp2 stage directory}
+shift
 code=$(cd "$(dirname "$0")/../.." && pwd)
 R=/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201
 PY=$R/venv/bin/python
 export PYTHONPATH="$code:$R/sglang-llada-prefill-kv-1204-v1/python:$R/deps-1216/site-packages:$R/deps-1216/site-packages/nvidia_cutlass_dsl/python_packages"
 cd "$code"
-SHARDS=("$S/atlas/tp1-test/run/atlas" "$S/atlas/sdar30b-tp2-rest/atlas")
+if (($#)); then
+    SHARDS=("$@")
+else
+    SHARDS=("$S/atlas/sdar30b-tp2-v2/atlas")
+fi
 for shard in "${SHARDS[@]}"; do
     test -s "$shard/manifest.json"
 done
@@ -31,7 +36,8 @@ for shard in shards:
     for i, path in m["completed_trajectories"]:
         f = shard / f"{i:03d}-{path}.jsonl"
         assert f.exists()
-        entries.append(dict(index=int(i), path=path, file=str(f.relative_to(S)), code_sha256=code))
+        entries.append(dict(index=int(i), path=path,
+                            file=str(f.relative_to(S / "atlas")), code_sha256=code))
 pairs = {(e["index"], e["path"]) for e in entries}
 assert pairs == {(i, p) for i in range(180) for p in ("native", "uniform")} and len(entries) == 360, len(entries)
 entries.sort(key=lambda e: (e["index"], e["path"]))
