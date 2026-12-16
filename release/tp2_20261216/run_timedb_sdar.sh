@@ -32,7 +32,7 @@ export PYTHONPATH="$code:$(dirname "$manifest"):$package:$checkout/python:$deps_
 export SDAR_SINGLE_BLOCK=1 SDAR_RIGHT_KV_REFRESH=0 SDAR_GC_OFF=1 SDAR_FAST_VALIDATE=1
 export SDAR_LAZY_QUOTE=1 SDAR_PLAN_DP=0 SCHEDULER_SDAR_FAST=1 SCHEDULER_SDAR_BATCH_SAMPLE=1
 cd "$code"
-mkdir -p "$(dirname "$out")"
+mkdir -p "$out"
 (cd "$code" && sha256sum tools/mixedq_timedb_profile.py tools/mixedq_timedb.py tools/mixedq_llada_runner.py \
     bdlm_serving/runtime/mixedq_request_srt.py bdlm_serving/runtime/mixedq_backends.py \
     bdlm_serving/runtime/mixedq_srt.py bdlm_serving/runtime/mixedq_tp.py \
