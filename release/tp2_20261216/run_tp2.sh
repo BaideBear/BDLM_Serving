@@ -145,10 +145,15 @@ esac
 
 printf '%s START tp2 %s %s BS%s out=%s measured=%s\n' "$(date -Is)" "$model" "$arm" "$batch" "$out" "$measured"
 rc=0
-"$runtime/venv/bin/python" -m release.phase_gate measure -- \
-    "$holder" -B -u -m experiments.sdar-serving.tp2_handoff \
-    --python "$child" --run-dir "$out/holder" --timeout "$timeout_s" --execute -- "${args[@]}" \
-    >"$out.launch.log" 2>&1 || rc=$?
+if [[ "${TP2_IN_HANDOFF:-0}" == 1 ]]; then
+    timeout --signal=TERM "${TP2_RUN_TIMEOUT:-$timeout_s}" \
+        "$child" "${args[@]}" >"$out.launch.log" 2>&1 || rc=$?
+else
+    "$runtime/venv/bin/python" -m release.phase_gate measure -- \
+        "$holder" -B -u -m experiments.sdar-serving.tp2_handoff \
+        --python "$child" --run-dir "$out/holder" --timeout "$timeout_s" --execute -- "${args[@]}" \
+        >"$out.launch.log" 2>&1 || rc=$?
+fi
 printf '%s\n' "$rc" >"$out.exit"
 printf '%s END   tp2 %s %s BS%s rc=%s\n' "$(date -Is)" "$model" "$arm" "$batch" "$rc"
 exit "$rc"

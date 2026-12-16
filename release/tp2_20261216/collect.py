@@ -47,7 +47,7 @@ def sdar_mixedq(root: Path) -> dict:
     delivered = m["delivered_non_special"]
     cuda = m["forward_cuda_ms"] / 1000.0
     return dict(requests=m["completed_requests"],
-                warmup_requests=r["summary"]["warmup"]["completed_requests"],
+                warmup_requested=r["summary"]["warmup"]["completed_requests"],
                 wall_seconds=wall, delivered_tokens=delivered,
                 global_tps=delivered / wall, decode_cuda_seconds=cuda, decode_cuda_tps=delivered / cuda,
                 tpf=m["tpf"], decode_forwards=m["decoder_forwards"], decode_q=m["decoder_q"],
@@ -65,7 +65,7 @@ def sdar_native(root: Path) -> dict:
     timing = _native_stage(root / "sdar-gsm" / "native-stage-ledger.jsonl")
     cuda = timing["decode_cuda_seconds"]
     return dict(requests=m["completed_requests"],
-                warmup_requests=r["summary"]["warmup"]["completed_requests"],
+                warmup_requested=r["summary"]["warmup"]["completed_requests"],
                 wall_seconds=wall, delivered_tokens=delivered,
                 global_tps=delivered / wall, decode_cuda_seconds=cuda,
                 decode_cuda_tps=delivered / cuda if cuda else None,
@@ -100,7 +100,7 @@ def llada_mixedq(root: Path) -> dict:
     if not tp.exists():
         tp = root / "tensor-parallel.json"
     agreement = json.loads(tp.read_text()) if tp.exists() else {}
-    return dict(requests=s["request_count"], warmup_requests=s.get("warmup_requests"),
+    return dict(requests=s["request_count"], warmup_requested=s.get("warmup_requests"),
                 wall_seconds=wall, delivered_tokens=delivered,
                 global_tps=delivered / wall, decode_cuda_seconds=cuda, decode_cuda_tps=delivered / cuda,
                 tpf=s["tpf"], decode_forwards=s["decoder_F"], decode_q=s["actual_Q"], decode_m2t=s["M2T"],
@@ -118,7 +118,7 @@ def llada_native(root: Path) -> dict:
     timing = s.get("decode_timing", {})
     cuda = timing.get("measurement", {}).get("decode_cuda_seconds") or 0.0
     receipt = json.loads((root / "native-gsm" / "receipt.json").read_text())
-    return dict(requests=m["request_count"], warmup_requests=s.get("warmup_count"),
+    return dict(requests=m["request_count"], warmup_requested=s.get("warmup_count"),
                 wall_seconds=wall, delivered_tokens=delivered,
                 global_tps=delivered / wall, decode_cuda_seconds=cuda,
                 decode_cuda_tps=delivered / cuda if cuda else None, tpf=None,
