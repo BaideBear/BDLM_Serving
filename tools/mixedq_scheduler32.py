@@ -313,6 +313,10 @@ class BudgetPolicy:
         if key not in self.costs:
             band = phase(flags)
             use_closing = band == "closing" and self.closing_db is not None
+            if band == "closing" and self.closing_db is None:
+                # No closing table was sampled on this geometry: price the drain wave on the
+                # ordinary phase of the main TimeDB instead of refusing the whole wave.
+                band = phase(flags & ~CLOSING)
             db, context = (self.closing_db, "live_fifo") if use_closing else (self.db, "prompt32")
             cell = db.lookup(self.n, rows, config_hash=db.config_hash, context=context, phase=band, online=False)
             closing_unpriced = use_closing and CLOSING_MAIN_FALLBACK and (
