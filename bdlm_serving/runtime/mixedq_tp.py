@@ -58,10 +58,11 @@ class TensorParallelGroup:
 
     def output_dir(self, output: str | Path) -> Path:
         """Rank 0 keeps the requested directory; other ranks write next to it."""
-        output = Path(output)
-        if self.is_primary:
-            return output
-        return output.with_name(output.name + f".tp-rank{self.rank}")
+        return peer_output_dir(output, self.rank)
+
+    # Kept for callers that hold only the primary group and ask for an arbitrary rank.
+    def dir_of(self, output: str | Path, rank: int) -> Path:
+        return peer_output_dir(output, rank)
 
     def to_dict(self) -> dict[str, Any]:
         return {"size": self.size, "rank": self.rank, "devices": list(self.devices), "port": self.port}
@@ -121,7 +122,7 @@ class TensorParallelGroup:
             log.close()
             entry: dict[str, Any] = {"rank": rank, "device": self.devices[rank], "exit_code": code}
             if compare is not None and code == 0:
-                entry["comparison"] = compare(rank, self.output_dir(output))
+                entry["comparison"] = compare(rank, peer_output_dir(output, rank))
             peers.append(entry)
             if code != 0:
                 failures.append(entry)
@@ -131,6 +132,14 @@ class TensorParallelGroup:
         if failures:
             raise RuntimeError(f"tensor parallel peers failed: {failures}; logs in {self.peer_dir}")
         return result
+
+
+def peer_output_dir(output: str | Path, rank: int) -> Path:
+    """Where rank ``rank`` writes: the requested directory for rank 0, a sibling for others."""
+    output = Path(output)
+    if rank == 0:
+        return output
+    return output.with_name(output.name + f".tp-rank{rank}")
 
 
 def from_env() -> TensorParallelGroup | None:
