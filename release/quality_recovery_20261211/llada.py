@@ -182,7 +182,10 @@ def main():
         "--checkout", str(args.sglang_checkout.resolve()),
         "--corpus", str(args.manifest.resolve()),
         "--atlas", str(atlas), "--timedb", str(timedb),
-        "--closing-timedb", str(closing_timedb if not args.fixed_arm else INPUTS / "closing-timedb.json"),
+        # The closing table is a refinement for drain waves; without a TP2 closing table the
+        # scheduler prices those waves on the ordinary phase of the TP2 main TimeDB.
+        *([] if os.environ.get("LLADA_TP2_SKIP_CLOSING") == "1" and not args.fixed_arm else
+          ["--closing-timedb", str(closing_timedb if not args.fixed_arm else INPUTS / "closing-timedb.json")]),
         "--count", str(batch), "--seed", str(seed), "--cohort", cohort,
         "--out", str(args.output.resolve()),
         "--fixed-request-count", str(count), "--fixed-warmup-requests", str(warmup),

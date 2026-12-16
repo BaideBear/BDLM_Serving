@@ -98,7 +98,21 @@ class HandoffPair:
         self.parts = [guard.Handoff(holder, gpu, handoff.UUID[gpu], _Section(journal, gpu))
                       for gpu in GPUS]
 
+    def _wait_ready(self, part, timeout=90.0):
+        """A holder that was restored seconds ago may need a moment before its loop advances."""
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                part.verify_progress()
+                return
+            except RuntimeError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(1.5)
+
     def acquire(self):
+        for part in self.parts:
+            self._wait_ready(part)
         for part in self.parts:
             part.acquire()
 
