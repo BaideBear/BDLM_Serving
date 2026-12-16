@@ -2335,8 +2335,12 @@ def main():
                    (args.paired_transport_checks, TRANSPORT_CHECK_ORDER), (args.paired_slot_checks, SLOT_CHECK_ORDER),
                    (args.paired_live_prefill, LIVE_PREFILL_ORDER))
                    if enable]
+    # A tensor parallel run prices drain waves on its own TP2 main TimeDB when the closing
+    # table has not been sampled on that geometry; the price lookup already falls back.
+    closing_optional = os.environ.get("LLADA_TP2_NO_CLOSING") == "1"
     if comparisons and (len(comparisons) != 1 or args.paired_gc or args.paired_closing
-                        or args.phase_replay or args.closing_timedb is None):
+                        or args.phase_replay
+                        or (args.closing_timedb is None and not closing_optional)):
         parser.error("the scheduler comparison needs the candidate table and a separate run")
     if args.mixed_prefill_probe_rounds and (
             comparisons or args.phase_replay or args.paired_gc or args.paired_closing or args.row_cap_sweep

@@ -176,6 +176,9 @@ def main():
 
         runtime._Driver = CaptureDriver
 
+    skip_closing = os.environ.get("LLADA_TP2_SKIP_CLOSING") == "1"
+    if skip_closing:
+        os.environ["LLADA_TP2_NO_CLOSING"] = "1"
     sys.argv = [
         "tools/mixedq_scheduler32.py",
         "--checkpoint", str(args.checkpoint.resolve()),
@@ -184,7 +187,7 @@ def main():
         "--atlas", str(atlas), "--timedb", str(timedb),
         # The closing table is a refinement for drain waves; without a TP2 closing table the
         # scheduler prices those waves on the ordinary phase of the TP2 main TimeDB.
-        *([] if os.environ.get("LLADA_TP2_SKIP_CLOSING") == "1" and not args.fixed_arm else
+        *([] if skip_closing and not args.fixed_arm else
           ["--closing-timedb", str(closing_timedb if not args.fixed_arm else INPUTS / "closing-timedb.json")]),
         "--count", str(batch), "--seed", str(seed), "--cohort", cohort,
         "--out", str(args.output.resolve()),
@@ -196,7 +199,9 @@ def main():
     if not args.fixed_arm:
         sys.argv.extend([
             "--atlas-index-sha256", ATLAS_INDEX, "--price-row-target", soft_query_target,
-            "--paired-decoder-moe-config", str(INPUTS / "moe.json"), "--probe-other-h800",
+            *([] if os.environ.get("LLADA_TP2_SKIP_MOE_CONFIG") == "1" else
+              ["--paired-decoder-moe-config", str(INPUTS / "moe.json")]),
+            "--probe-other-h800",
             "--use-setwise-slot-checks", "--use-price-solver", "--use-shared-quote-menu",
             "--native-numeric-menus", str(args.quote_extension.resolve()),
             "--numeric-menu-columns", "--numeric-joint-menu", "--numeric-eos-menu",
