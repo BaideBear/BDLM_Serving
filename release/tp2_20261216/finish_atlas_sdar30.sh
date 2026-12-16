@@ -43,9 +43,11 @@ PY
 attr_sha=$("$PY" -c "import sys;from hashlib import sha256;print(sha256(open(sys.argv[1],'rb').read()).hexdigest())" "$S/atlas/attribution-sdar30.json")
 config_sha=$("$PY" -c "import sys;from hashlib import sha256;print(sha256(open(sys.argv[1],'rb').read()).hexdigest())" /data1/project_data/gx-erqw-20261123/models/SDAR-30B-A3B-Chat-b32/config.json)
 rm -f "$S/atlas/response-sdar30.json" "$S/atlas/gains-sdar30.npz"
+# The stock FlowBlock W2 path has no SDAR MoE adapter, so the 30B atlas has native and
+# uniform trajectories only (360 = 180 inputs times two paths).
 index=$("$PY" -m experiments.sdar-serving.atlas_export --out "$S/atlas/response-sdar30.json" \
     --attribution "$S/atlas/attribution-sdar30.json" --config-sha256 "$config_sha" \
-    --attribution-sha256 "$attr_sha" | tail -1)
+    --attribution-sha256 "$attr_sha" --paths native uniform | tail -1)
 echo "index_sha256 $index"
 "$PY" -m bdlm_serving.runtime.mixedq_gain_table "$S/atlas/response-sdar30.json" "$S/atlas/gains-sdar30.npz" \
     --model sdar --index-sha256 "$index"

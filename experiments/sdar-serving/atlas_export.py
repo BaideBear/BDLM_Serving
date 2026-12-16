@@ -238,8 +238,12 @@ def registered_sglang_shards(receipt, expected_sha=ATTRIBUTION_SHA):
 
 
 def export(shards, out, *, attribution=None, config_sha=CONFIG_SHA, entries_sha=ENTRIES_SHA,
-           attribution_sha=ATTRIBUTION_SHA):
-    """``config_sha``/``entries_sha``/``attribution_sha`` default to the SDAR-8B revision."""
+           attribution_sha=ATTRIBUTION_SHA, paths_required=PATHS):
+    """``config_sha``/``entries_sha``/``attribution_sha`` default to the SDAR-8B revision.
+
+    ``paths_required`` defaults to the three SDAR-8B paths; a model without the stock W2
+    (FlowBlock) adapter exports the native and uniform paths only.
+    """
     paths, index = {}, {}
     fingerprint = None
     policies = set()
@@ -298,7 +302,8 @@ def export(shards, out, *, attribution=None, config_sha=CONFIG_SHA, entries_sha=
             index[i, path] = [i, path, digest, sha256(raw).hexdigest(),
                               manifest.get("code_sha256")]
             policies.add(file_policy(trace, default=default_policy))
-    require(set(paths) == set(product(range(180), PATHS)), "need 540 distinct trajectories")
+    require(set(paths) == set(product(range(180), paths_required)),
+            f"need {180 * len(paths_required)} distinct trajectories")
     order = sorted(paths)
     sources = [index[k] for k in order]
     index_sha = sha256(json.dumps(sources, separators=(",", ":")).encode()).hexdigest()
@@ -319,7 +324,10 @@ if __name__ == "__main__":
     p.add_argument("--entries-sha256", default=ENTRIES_SHA, help="input registry SHA-256 (default: SDAR-8B)")
     p.add_argument("--attribution-sha256", default=ATTRIBUTION_SHA,
                    help="attribution receipt SHA-256 (default: SDAR-8B)")
-    p.add_argument("shards", type=Path, nargs="+")
+    p.add_argument("--paths", nargs="+", choices=PATHS, default=list(PATHS),
+                   help="paths that must be present (default: native, uniform, flow2)")
+    p.add_argument("shards", type=Path, nargs="*")
     args = p.parse_args()
     print(export(args.shards, args.out, attribution=args.attribution, config_sha=args.config_sha256,
-                 entries_sha=args.entries_sha256, attribution_sha=args.attribution_sha256))
+                 entries_sha=args.entries_sha256, attribution_sha=args.attribution_sha256,
+                 paths_required=tuple(args.paths)))
