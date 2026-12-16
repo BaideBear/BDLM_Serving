@@ -177,6 +177,12 @@ def from_env() -> TensorParallelGroup | None:
     # Rank 0 names the rendezvous port once; later readers (the model runner, the peers)
     # must all see the same one.
     os.environ[PORT] = str(group.port)
-    if os.environ.get("CUDA_VISIBLE_DEVICES") not in (group.visible_device, group.device):
+    allowed = {group.visible_device, group.device}
+    if group.is_primary:
+        # The launcher starts rank 0 with the whole pair visible; it narrows to its own GPU
+        # before the model runner initialises CUDA.
+        allowed.add(",".join(group.visible))
+        allowed.add(",".join(group.devices))
+    if os.environ.get("CUDA_VISIBLE_DEVICES") not in allowed:
         raise RuntimeError("a rank must start with exactly its own GPU visible")
     return group
