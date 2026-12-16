@@ -175,7 +175,7 @@ class TimedRequest(ServingRequest):
 BATCH_SAMPLE = environ.get("SCHEDULER_SDAR_BATCH_SAMPLE", "1") != "0"
 
 
-def _sample_batch(selected, logits, indptr, chunk=256):
+def _sample_batch(selected, logits, indptr, chunk=256, *, finite_flag=None):
     """One gather, one argmax+softmax stream and one host copy per wave.
 
     All sampled rows are indexed once against the wave's logits (in request
@@ -204,6 +204,8 @@ def _sample_batch(selected, logits, indptr, chunk=256):
         entries.append((index, len(flat), len(picked)))
         flat.extend(picked)
     if not flat:
+        if finite_flag is not None and not finite_flag.item():
+            raise RuntimeError("Expected finite vocabulary logits for every requested row")
         return scores, packs
     device = logits.device
     index_rows = torch.tensor(flat, device=device, dtype=torch.long)
@@ -255,7 +257,11 @@ def _sample_batch(selected, logits, indptr, chunk=256):
         parts.append(picks)
         for row, spec in enumerate(specs):
             pick_at.setdefault(spec[0], []).append((spec[1], 3 * width_total + row))
+    if finite_flag is not None:
+        parts.append(finite_flag.reshape(1).to(torch.int32))
     packed = torch.cat(parts).cpu().tolist()
+    if finite_flag is not None and not packed[-1]:
+        raise RuntimeError("Expected finite vocabulary logits for every requested row")
     for index in order:
         size = scores[index][0].numel()
         off = offset_of[index]
@@ -386,6 +392,10 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     if _WAVE_RECORDER is not None:
         _WAVE_RECORDER.mark("x_select_reserve")
     before = driver.physical_forwards
+    defer_check = getattr(driver, "packed_decoder_readback", False)
+    if defer_check and not BATCH_SAMPLE:
+        raise RuntimeError("packed decoder validation requires the SDAR batch sampler")
+    forward_options = {"defer_decoder_check": True} if defer_check else {}
     trace_this = _TRACE_SPEC is not None and not _TRACE_STATE["done"] and _TRACE_STATE["seen"] >= int(_TRACE_SPEC.split(":")[0])
     window = environ.get("SDAR_TORCH_PROFILE")
     profiling = False
@@ -407,14 +417,14 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
         _parts = _TRACE_SPEC.split(":")
         with torch.profiler.profile(activities=[ProfilerActivity.CUDA],
                                     record_shapes=True) as prof:
-            logits, plan = driver.forward(jobs, selected=selected)
+            logits, plan = driver.forward(jobs, selected=selected, **forward_options)
         prof.export_chrome_trace(_parts[2] if len(_parts) > 2 else _parts[1])
         _TRACE_STATE["done"] = True
     elif profiling:
         import torch
         from torch.profiler import ProfilerActivity
         with torch.profiler.profile(activities=[ProfilerActivity.CUDA]) as prof:
-            logits, plan = driver.forward(jobs, selected=selected)
+            logits, plan = driver.forward(jobs, selected=selected, **forward_options)
         for item in prof.key_averages():
             if item.self_device_time_total:
                 _PROFILE["rows"][item.key] = _PROFILE["rows"].get(item.key, 0.0) + item.self_device_time_total
@@ -425,7 +435,7 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
         end_ev = torch.cuda.Event(enable_timing=True)
         wall0 = perf_counter()
         start_ev.record()
-        logits, plan = driver.forward(jobs, selected=selected)
+        logits, plan = driver.forward(jobs, selected=selected, **forward_options)
         end_ev.record()
         end_ev.synchronize()
         _CUDA_PROBE["waves"] += 1
@@ -435,11 +445,11 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
         import torch
         event_pair = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
         event_pair[0].record()
-        logits, plan = driver.forward(jobs, selected=selected)
+        logits, plan = driver.forward(jobs, selected=selected, **forward_options)
         event_pair[1].record()
         FORWARD_EVENTS.append(event_pair)
     else:
-        logits, plan = driver.forward(jobs, selected=selected)
+        logits, plan = driver.forward(jobs, selected=selected, **forward_options)
     if _WAVE_RECORDER is not None:
         _WAVE_RECORDER.mark("x_forward_return")
     indptr = tuple(plan.request_qo_indptr)
@@ -448,7 +458,8 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
             or tuple(plan.request_order_positions) != tuple(p for _, c, _ in selected for p in c.rows)):
         raise RuntimeError("SDAR packed forward changed physical rows, order or forward count")
     if BATCH_SAMPLE:
-        scores, packs = _sample_batch(selected, logits, indptr)
+        finite_flag = driver.take_decoder_finite_flag() if defer_check else None
+        scores, packs = _sample_batch(selected, logits, indptr, finite_flag=finite_flag)
     else:
         scores, packs = [None] * len(selected), [None] * len(selected)
     if _WAVE_RECORDER is not None:

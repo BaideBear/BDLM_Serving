@@ -11,16 +11,43 @@ def _fast() -> bool:
 from .mixedq_timing import detailed_forward
 
 
+def _pack_resolved_reads(groups):
+    import numpy as np
+
+    result = np.empty(sum(len(group.read.slots) for group in groups), dtype=np.int32)
+    start = 0
+    for group in groups:
+        read = group.read
+        active = start
+        if read.resolved_prefix is not None:
+            prefix = read.resolved_prefix.int32_slots
+            active += len(prefix)
+            result[start:active] = prefix
+        end = start + len(read.slots)
+        result[active:end] = read.slots[active-start:]
+        start = end
+    return result
+
+
 def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
-         reuse_read_ownership=False):
+         reuse_read_ownership=False, compact_prefix_fa2=False):
     """Validate the physical layout once, before the first model layer runs."""
+    read_indices = None
+    if compact_prefix_fa2:
+        import torch
+
+        if backend != "flashinfer_fa2":
+            raise ValueError("compact read indices require the FA2 decoder")
+        read_indices = torch.from_numpy(_pack_resolved_reads(plan.groups)).to(
+            forward_batch.input_ids.device, non_blocking=True)
     return _bind_layout(
         forward_batch, backend, hq, hkv, dim, scale,
         [r.actual_q for r in plan.requests], plan.request_order_positions,
         plan.restore_request_order(plan.writes.slots), plan.group_qlens, plan.group_read_slots,
         [(g.request_index, g.read.positions) for g in plan.groups],
         plan.flat_to_request_order, plan.request_order_to_flat,
-        ownership_plan=plan if reuse_read_ownership else None)
+        ownership_plan=plan if reuse_read_ownership else None,
+        host_fa2_metadata=compact_prefix_fa2, prepacked_read_indices=read_indices)
 
 
 def bind_private_layout(forward_batch, layout, backend, *, hq=16, hkv=4, dim=128, reuse_read_ownership=False, device_validation=False,
@@ -146,7 +173,7 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
                  qlens, reads, groups, pack, restore, *, ownership_plan=None, prompt_suffix=None,
                  private_device_validation=False, prompt_owners=None, host_fa2_metadata=False,
                  defer_ownership=False, packed_prompt_metadata=False, compact_ownership=False, bind_clock=None,
-                 async_prelaunch=False, device_prefix_cache=None):
+                 async_prelaunch=False, device_prefix_cache=None, prepacked_read_indices=None):
     import torch
     from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
     from sglang.srt.mem_cache.memory_pool import MHATokenToKVPool
@@ -272,7 +299,7 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
             metadata["fa2_clock"] = bind_clock
         result.op = GroupedAttention(qlens, reads, device).prepare(
             backend, hq, hkv, dim, torch.bfloat16, scale=result.scale,
-            read_indices=ownership.slots if ownership is not None else None,
+            read_indices=ownership.slots if ownership is not None else prepacked_read_indices,
             host_fa2_metadata=host_fa2_metadata, **metadata)
     else:
         offset, prompt_backend = prompt_suffix

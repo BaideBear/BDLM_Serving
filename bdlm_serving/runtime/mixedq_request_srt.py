@@ -332,6 +332,11 @@ def _finite_extrema(values):
     return torch.isfinite(torch.stack(torch.aminmax(values))).all()
 
 
+_native_kv_ledger = None
+if environ.get("SCHEDULER_NATIVE_KV_LEDGER") == "1":
+    from ._mixedq_gap_kv_ledger import scan as _native_kv_ledger
+
+
 def _check_kv_ledger(live, frozen, prefix=None):
     """Compare the live token versions, scanning only the suffix of a proven clean prefix."""
     state = live.state
@@ -345,6 +350,12 @@ def _check_kv_ledger(live, frozen, prefix=None):
         if len(cached) >= size and cached[:size] == expected[:size]:
             valid = valid.difference(prefix.position_set)
             prefix_rows = size
+    if (_native_kv_ledger is not None and frozen and prefix is None
+            and type(cached) is list and type(expected) is list):
+        debt = _native_kv_ledger(cached, expected, valid, state.spec.prompt_ids)
+        if debt != dirty:
+            raise RuntimeError("KV token versions diverged from prompt or dirty debt")
+        return debt, 0
     debt = {p for p in valid if cached[p] != expected[p]}
     if debt != dirty or tuple(cached[:state.origin]) != state.spec.prompt_ids:
         raise RuntimeError("KV token versions diverged from prompt or dirty debt")
@@ -379,7 +390,8 @@ class _Driver:
                  host_fa2_metadata=False, packed_decoder_readback=False,
                  prefix_ledger=False, private_device_validation=False, decoder_forward=None,
                  unique_prompt_ownership=False, prefill_forward=None, batch_kv_reclaims=False,
-                 sealed_active_window=False, decoder_max_query_rows=None):
+                 sealed_active_window=False, decoder_max_query_rows=None, compact_prefix_fa2=False,
+                 external_decoder_readback=False):
         if sealed_active_window and not (frozen and use_committed_prefix and setwise_slot_checks and reuse_read_prefix):
             raise ValueError("sealed active window requires frozen, private committed-prefix reads")
         self.sealed_active_window = sealed_active_window
@@ -448,12 +460,15 @@ class _Driver:
         if host_fa2_metadata and not (use_private_layout and backend == "flashinfer_fa2"):
             raise ValueError("host FA2 metadata requires the private FA2 layout")
         self.host_fa2_metadata = host_fa2_metadata
+        self.compact_prefix_fa2 = compact_prefix_fa2
         self.async_joint_prelaunch = environ.get("SCHEDULER_ASYNC_JOINT_PRELAUNCH") == "1"
         self.async_joint_prelaunch_waves = 0
         if packed_decoder_readback and not (frozen and batch_frozen_sampling and host_edit_selection
                                             and reduce_logit_extrema and not audit_kv):
             raise ValueError("packed readback requires frozen batched host sampling with finite extrema")
-        self.packed_decoder_readback = packed_decoder_readback
+        if external_decoder_readback and (not frozen or audit_kv or batch_frozen_sampling):
+            raise ValueError("external decoder readback requires frozen logits with its own batch sampler")
+        self.packed_decoder_readback = packed_decoder_readback or external_decoder_readback
         self._decoder_finite_flag = None
         self.audit_private_layout = False
         if batch_uploads and not use_private_layout:
@@ -868,6 +883,8 @@ class _Driver:
             # Row-ordered values; prepare_schedule_batch consumes them directly.
             tokens = [live.state.ids[p] for live, positions, _, _ in jobs for p in positions]
             bind_options = {"reuse_read_ownership": True} if self.reuse_read_ownership else {}
+            if self.compact_prefix_fa2:
+                bind_options["compact_prefix_fa2"] = True
             descriptor = batch_owner.prepare_for_bdlm_mixedq(
                 receipt, tokens, bind=partial(self.bind, backend=self.backend, **self.attention_kwargs, **bind_options))
             descriptor.batch_field_checks = self.batch_transport_checks
@@ -1140,6 +1157,13 @@ class _Driver:
                                         finite_flag=self._decoder_finite_flag)
         self._decoder_finite_flag = None
         return scores
+
+    def take_decoder_finite_flag(self):
+        flag = self._decoder_finite_flag
+        if flag is None:
+            raise RuntimeError("decoder finite flag was not recorded")
+        self._decoder_finite_flag = None
+        return flag
 
     def decode(self, *, one_wave=False, budget_source=None, ordered_budget_source=None, eligible=None,
                prompt_jobs=(), ordered_budget_validator=None, record_trace=True):

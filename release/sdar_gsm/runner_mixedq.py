@@ -319,6 +319,8 @@ def run_mixedq(
             setwise_slot_checks=True,
             reuse_read_prefix=True,
             sealed_active_window=True,
+            compact_prefix_fa2=os.environ.get("SDAR_COMPACT_PREFIX_FA2") == "1",
+            external_decoder_readback=os.environ.get("SDAR_PACKED_DECODER_CHECK") == "1",
             backend="flashinfer_fa2",
             prefill_backend="sglang_triton",
             prefill_max_requests=16,

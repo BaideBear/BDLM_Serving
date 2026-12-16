@@ -237,6 +237,13 @@ class CommittedPrefix:
     def slot_bounds(self) -> tuple[int, int]:
         return min(self.slots), max(self.slots)
 
+    @cached_property
+    def int32_slots(self):
+        import numpy as np
+
+        values = np.asarray(self.slots, dtype=np.int32)
+        values.flags.writeable = False
+        return values
 
 @dataclass(frozen=True)
 class WriteSlot:
@@ -411,6 +418,7 @@ class ReadMap:
     slots: tuple[int, ...]
     excluded: tuple[ExcludedSlot, ...] = ()
     committed_prefix: InitVar[CommittedPrefix | None] = None
+    resolved_prefix: CommittedPrefix | None = field(default=None, init=False, compare=False, repr=False)
 
     def __post_init__(self, committed_prefix: CommittedPrefix | None) -> None:
         _need_int("read.end", self.end, minimum=1)
@@ -434,6 +442,7 @@ class ReadMap:
         if any(not isinstance(e, ExcludedSlot) for e in self.excluded):
             raise MalformedReceipt("excluded must contain ExcludedSlot values")
         if committed_prefix is not None:
+            object.__setattr__(self, "resolved_prefix", committed_prefix)
             object.__setattr__(self, "positions", committed_prefix.positions + self.positions)
             object.__setattr__(self, "slots", committed_prefix.slots + self.slots)
 

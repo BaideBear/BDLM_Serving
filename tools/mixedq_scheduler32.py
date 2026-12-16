@@ -242,6 +242,9 @@ class BudgetPolicy:
         self.row_target = row_target
         self.time_headroom = float(os.environ.get("SCHEDULER_PRICE_TIME_HEADROOM", "1.10") or 0)
         self.row_targets = {}
+        self.row_time_budgets = {}
+        self.disable_soft_row_cap = (row_target is not None
+                                     and os.environ.get("LLADA_EXPERIMENT_DISABLE_SOFT_Q_CAP") == "1")
         self.stage_mode = stage_mode
         self.numeric_solver = numeric_solver
         self.audit_same_state = False
@@ -294,6 +297,7 @@ class BudgetPolicy:
                                   context="prompt32", phase="head", online=False)
             if base["status"] != "unsupported" and base.get("iter"):
                 cap = self.time_headroom * base["iter"]["p50_ms"]
+                self.row_time_budgets[n] = cap
                 for total in self.db.support(n, context="prompt32", phase="head"):
                     if total <= target:
                         continue
@@ -339,8 +343,14 @@ class BudgetPolicy:
             correction = self.prefix_cost.correction(self.n, rows, self.prefix_rows)
             if correction is not None:
                 adjustment, clipped = correction
-                return dict(baseline, time_ms=baseline["time_ms"]+adjustment,
-                            prefix_adjustment_ms=adjustment, prefix_clipped=clipped)
+                baseline = dict(baseline, time_ms=baseline["time_ms"]+adjustment,
+                                prefix_adjustment_ms=adjustment, prefix_clipped=clipped)
+        if self.disable_soft_row_cap and baseline["status"] != "unsupported":
+            original_limit = self.row_target_for(self.n)
+            time_budget = self.row_time_budgets.get(self.n)
+            if (rows > original_limit and time_budget is not None
+                    and baseline["time_ms"] > time_budget):
+                return dict(baseline, status="unsupported", time_ms=None, reason="existing_time_budget")
         return baseline
 
     def request_menu(self, state, head, mud, successor, *, counts=None):
@@ -494,7 +504,8 @@ class BudgetPolicy:
         start = perf_counter_ns()
         physical_limit = self.db.config["runtime_row_limit"]
         minimum = batch.row_floor() if self.row_target is not None else None
-        row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
+        target = None if self.disable_soft_row_cap else self.row_target_for(self.n)
+        row_limit = decoder_row_limit(physical_limit, target, minimum,
                                       strict=self.stage_mode is not None)
         stage = None
         if self.stage_mode is not None:
@@ -758,8 +769,9 @@ class BudgetPolicy:
         minimum = None
         if self.row_target is not None:
             minimum = sum(min(action.rows for action in menu) for menu in menus)
-            row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
-                                          strict=self.stage_mode is not None)
+            if not self.disable_soft_row_cap:
+                row_limit = decoder_row_limit(physical_limit, self.row_target_for(self.n), minimum,
+                                              strict=self.stage_mode is not None)
         price_fallback = False
         best, coverage = None, {}
         if self.price_search:
@@ -1067,26 +1079,18 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
         fa2_reuse = DecoderFA2Workspace(runner.device)
         fa2_setup_ms = elapsed(mark)
     capacity = driver.available()
-    finite = request_count is not None
-    required_kv = n * (max(len(p) for _, p in prompts) + CAP)
-    kv_admission_policy = "max prompt per request"
-    if finite and required_kv > capacity["kv_slots"]:
-        from release.benchmark_queue import quality_speed_queue, resident_kv_bound
-
-        if quality_speed_queue():
-            prompt_lengths = (len(prompt) for _, prompt in islice(cycle(prompts), request_count))
-            required_kv = resident_kv_bound(prompt_lengths, n, CAP, alignment=B)
-            kv_admission_policy = "largest live subset at full cap"
-    if n > capacity["request_rows"] or required_kv > capacity["kv_slots"]:
+    if n > capacity["request_rows"] or n*(max(len(p) for _, p in prompts)+CAP) > capacity["kv_slots"]:
         raise ValueError("FIFO request and KV credit exceeds allocated capacity")
     if n*B > policy.db.config["runtime_row_limit"]:
         raise ValueError("FIFO cannot admit even one full head block per request under the row cap")
+    finite = request_count is not None
     record_q64_counts = finite and os.environ.get("SCHEDULER_RECORD_Q64_COUNTS") == "1"
     if finite and (request_count < 2*n or complete_first_cycle or delayed_prefill or mixed_prefill
                    or inspect_wave or replay_rounds or trace_retention != "events"):
         raise ValueError("fixed-count runs require compact traces and standalone dynamic refill")
     queue = enumerate(islice(cycle(prompts), request_count) if finite else cycle(prompts))
     finite_completed = set()
+    measured_outputs = {}
     finite_stops = Counter()
     timer = WaveTiming(runner.device, thread_phases=gc_events is not None)
     replay_rounds = frozenset(replay_rounds)
@@ -1757,6 +1761,7 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
                         raise RuntimeError("fixed FIFO returned the same request twice")
                     finite_completed.add(rid)
                     finite_stops[request["reason"]] += 1
+                    measured_outputs[rid] = (request["reason"], request["output_ids"])
                     driver.report["requests"].pop(rid)
                 driver.report["prefill_waves"].clear()
                 driver.report["decoder_waves"].clear()
@@ -1826,12 +1831,12 @@ def run_window(runner, config, bind, prompts, special, n, policy, *, inspect_wav
             M2T=m2t, tpf=m2t/len(rounds), actual_Q=sum(r["actual_Q"] for r in rounds),
             prefill_F=sum(r["prefill_F"] for r in rounds),
             prompt_Q=sum(r["prefill_Q"] for r in rounds), stop_reasons=dict(finite_stops),
+            output_sha256=fingerprint(measured_outputs),
+            output_per_request={rid: fingerprint(x) for rid, x in measured_outputs.items()},
             forward_cuda_ms=sum(r["forward_cuda_ms"] for r in rounds),
             prefill_ms=sum(r["prefill_ms"] for r in rounds), initial_ms=initial_ms,
             active_hist=dict(Counter(r["n_actual"] for r in rounds)),
             occupancy_when_work_remains=dict(Counter(r["n_actual"] for r in rounds if r["remaining_at_start"] >= n)),
-            kv_admission_policy=kv_admission_policy, kv_admission_required_tokens=required_kv,
-            kv_admission_available_tokens=capacity["kv_slots"],
             fallback_waves=sum(r["fallback"] is not None for r in rounds), allocator_restored=True)
 
     trace_unpack_ms = 0.
@@ -2708,7 +2713,10 @@ def main():
                                                  policy, request_count=args.fixed_request_count, **run_options)
                     summary.update(warmup_requests=warm_count, warmup_seconds=warm_seconds,
                                    queue_sha256=env["queue_sha256"], seed=args.seed, cohort=args.cohort,
-                                   model="llada21-mini", method="Mixed-Q")
+                                   model="llada21-mini", method="Mixed-Q",
+                                   soft_row_cap_enabled=not policy.disable_soft_row_cap,
+                                   time_headroom=policy.time_headroom,
+                                   physical_row_limit=policy.db.config["runtime_row_limit"])
                 else:
                     rounds, summary = run_window(runner, cfg, bind, prompts, special, args.count,
                                                  policy, **run_options)
