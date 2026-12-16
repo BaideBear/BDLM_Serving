@@ -98,8 +98,8 @@ class Handoff:
                     raise RuntimeError(f"restored holder changed {key}")
         return second
 
-    def acquire(self):
-        self.original = self.verify_progress()
+    def acquire(self, original=None):
+        self.original = original if original is not None else self.verify_progress()
         self.journal["initial_holder"] = {
             k: self.original["instance"][k]
             for k in ("pid", "gpu_uuid", "start_ticks", "memory_gib", "duty", "matrix_size")

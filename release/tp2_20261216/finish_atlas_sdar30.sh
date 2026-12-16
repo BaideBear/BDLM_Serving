@@ -12,7 +12,7 @@ cd "$code"
 if (($#)); then
     SHARDS=("$@")
 else
-    SHARDS=("$S/atlas/sdar30b-tp2-v2/atlas")
+    SHARDS=("$S/atlas/sdar30b-tp2-v3/atlas")
 fi
 for shard in "${SHARDS[@]}"; do
     test -s "$shard/manifest.json"
@@ -28,7 +28,8 @@ for shard in shards:
     m = json.loads((shard / "manifest.json").read_text())
     assert m["schema"] == "sdar-sglang-atlas-qualification-v1" and m["backend"] == "SGLang ModelRunner"
     assert m["status"] == "complete", (shard, m.get("status"), m.get("error"))
-    total = len(m["requested_indices"]) * len(m["paths"])
+    paths = m.get("paths") or m.get("requested_paths")
+    total = len(m["requested_indices"]) * len(paths)
     assert len(m["completed_trajectories"]) == total, (shard, len(m["completed_trajectories"]), total)
     if code is None:
         code = m["code_sha256"]

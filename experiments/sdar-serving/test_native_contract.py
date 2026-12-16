@@ -93,6 +93,19 @@ class NativeSdarSourceContractTest(unittest.TestCase):
         with self.assertRaises(contract.SdarSourceContractError):
             contract.parse_sdar_model_source("EntryClass = OtherModel")
 
+    def test_moe_entry_uses_the_same_dllm_contract(self):
+        moe_source = MODEL_SOURCE.replace("SDARForCausalLM", "SDARMoeForCausalLM")
+        moe_config = CONFIG_SOURCE.replace("SDARForCausalLM", "SDARMoeForCausalLM")
+        facts = contract.parse_sdar_model_source(moe_source, "SDARMoeForCausalLM")
+        self.assertEqual(facts["architecture"], "SDARMoeForCausalLM")
+        config = contract.parse_dllm_config_source(moe_config, "SDARMoeForCausalLM")
+        self.assertEqual((config["default_block_size"], config["mask_id"]), (4, 151669))
+        checkpoint = dict(CHECKPOINT, architectures=["SDARMoeForCausalLM"])
+        self.assertEqual(
+            contract._checkpoint_contract(checkpoint, GENERATION)["architecture"],
+            "SDARMoeForCausalLM",
+        )
+
     def test_native_defaults_and_b32_override(self):
         facts = contract.parse_dllm_config_source(CONFIG_SOURCE)
         self.assertEqual(facts["default_block_size"], 4)

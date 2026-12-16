@@ -118,10 +118,11 @@ class HandoffPair:
                 time.sleep(1.5)
 
     def acquire(self):
-        for part in self.parts:
-            self._wait_ready(part)
-        for part in self.parts:
-            part.acquire()
+        originals = [self._wait_ready(part) for part in self.parts]
+        for part, original in zip(self.parts, originals, strict=True):
+            # _wait_ready just proved forward progress; do not immediately
+            # demand a second heartbeat interval before stopping the holder.
+            part.acquire(original)
 
     def restore(self):
         errors = []

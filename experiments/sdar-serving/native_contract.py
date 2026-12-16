@@ -23,6 +23,7 @@ DEFAULT_CHECKPOINT = Path(os.environ.get(
     "SDAR_CHECKPOINT", "/data1/project_data/gx-erqw-20261123/models/SDAR-8B-Chat-b32"
 ))
 ARCHITECTURE = "SDARForCausalLM"
+MOE_ARCHITECTURE = "SDARMoeForCausalLM"
 ALGORITHM = "LowConfidence"
 REQUESTED_BLOCK_SIZE = 32
 MASK_ID = 151669
@@ -54,6 +55,12 @@ SOURCE_FILES = {
     ),
 }
 
+MOE_SOURCE_FILES = {
+    "models/sdar_moe.py": (
+        "3c92ae78feb6cbff66aa0daa3bedd04b58bb82ad1b66c700f0a84dbe88ba874c"
+    ),
+}
+
 
 class SdarSourceContractError(ValueError):
     """The candidate SGLang source/config is not the pinned native contract."""
@@ -81,21 +88,27 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def parse_sdar_model_source(text: str) -> dict[str, Any]:
-    _one(r"class\s+SDARForCausalLM\s*\(", text, "SDARForCausalLM")
-    _one(r"EntryClass\s*=\s*SDARForCausalLM", text, "SGLang entry class")
+def parse_sdar_model_source(
+    text: str, architecture: str = ARCHITECTURE,
+) -> dict[str, Any]:
+    if architecture not in (ARCHITECTURE, MOE_ARCHITECTURE):
+        raise SdarSourceContractError(f"unsupported SDAR architecture {architecture!r}")
+    _one(rf"class\s+{re.escape(architecture)}\s*\(", text, architecture)
+    _one(rf"EntryClass\s*=\s*{re.escape(architecture)}", text, "SGLang entry class")
     _one(r"return_full_logits\s*=\s*True", text, "full-logits DLLM entry")
     return {
-        "architecture": ARCHITECTURE,
-        "entry_class": "SDARForCausalLM",
+        "architecture": architecture,
+        "entry_class": architecture,
         "return_full_logits": True,
     }
 
 
-def parse_dllm_config_source(text: str) -> dict[str, Any]:
+def parse_dllm_config_source(
+    text: str, architecture: str = ARCHITECTURE,
+) -> dict[str, Any]:
     block = _one(
-        r'"SDARForCausalLM":\s*\{\s*"block_size":\s*(\d+),'
-        r'\s*"mask_id":\s*(\d+)',
+        rf'"{re.escape(architecture)}":\s*\{{\s*"block_size":\s*(\d+),'
+        rf'\s*"mask_id":\s*(\d+)',
         text,
         "SDAR native DLLM parameters",
     )
@@ -200,8 +213,9 @@ def _load_json(path: Path) -> dict[str, Any]:
 
 def _checkpoint_contract(checkpoint: Mapping[str, Any], generation: Mapping[str, Any]) -> dict[str, Any]:
     architectures = checkpoint.get("architectures")
-    if architectures != [ARCHITECTURE]:
+    if architectures not in ([ARCHITECTURE], [MOE_ARCHITECTURE]):
         raise SdarSourceContractError(f"checkpoint architectures are {architectures!r}")
+    architecture = architectures[0]
     eos = generation.get("eos_token_id")
     if tuple(eos or ()) != GENERATION_EOS_IDS:
         raise SdarSourceContractError(f"generation EOS set is {eos!r}")
@@ -218,7 +232,7 @@ def _checkpoint_contract(checkpoint: Mapping[str, Any], generation: Mapping[str,
     }:
         raise SdarSourceContractError("checkpoint sampling recommendation differs")
     return {
-        "architecture": ARCHITECTURE,
+        "architecture": architecture,
         "config_eos_token_id": CONFIG_EOS_ID,
         "generation_eos_ids": list(GENERATION_EOS_IDS),
         "resolved_eos_set": sorted(set(GENERATION_EOS_IDS)),
@@ -234,9 +248,27 @@ def build_source_contract(
 ) -> dict[str, Any]:
     """Build a JSON-safe source/config contract; no model or CUDA is touched."""
     root, checkpoint = Path(sglang_root), Path(checkpoint_root)
+    checkpoint_path = checkpoint / "config.json"
+    generation_path = checkpoint / "generation_config.json"
+    checkpoint_cfg = _load_json(checkpoint_path)
+    generation_cfg = _load_json(generation_path)
+    architectures = checkpoint_cfg.get("architectures")
+    if architectures not in ([ARCHITECTURE], [MOE_ARCHITECTURE]):
+        raise SdarSourceContractError(f"checkpoint architectures are {architectures!r}")
+    architecture = architectures[0]
+    model_file = "models/sdar.py"
+    model_hash = SOURCE_FILES[model_file]
+    if architecture == MOE_ARCHITECTURE:
+        model_file = "models/sdar_moe.py"
+        model_hash = MOE_SOURCE_FILES[model_file]
+    required_files = {
+        name: digest for name, digest in SOURCE_FILES.items()
+        if not name.startswith("models/")
+    }
+    required_files[model_file] = model_hash
     file_hashes: dict[str, str] = {}
     texts: dict[str, str] = {}
-    for relative, expected in SOURCE_FILES.items():
+    for relative, expected in required_files.items():
         path = root / "srt" / relative
         text = _read(path)
         actual = _sha256(path)
@@ -247,13 +279,9 @@ def build_source_contract(
         file_hashes[relative] = actual
         texts[relative] = text
 
-    checkpoint_path = checkpoint / "config.json"
-    generation_path = checkpoint / "generation_config.json"
-    checkpoint_cfg = _load_json(checkpoint_path)
-    generation_cfg = _load_json(generation_path)
     facts = {}
-    facts.update(parse_sdar_model_source(texts["models/sdar.py"]))
-    facts.update(parse_dllm_config_source(texts["dllm/config.py"]))
+    facts.update(parse_sdar_model_source(texts[model_file], architecture))
+    facts.update(parse_dllm_config_source(texts["dllm/config.py"], architecture))
     facts.update(parse_low_confidence_source(texts["dllm/algorithm/low_confidence.py"]))
     facts.update(parse_dllm_req_source(texts["dllm/mixin/req.py"]))
     facts.update(parse_scheduler_output_source(

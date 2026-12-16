@@ -59,8 +59,20 @@ def _tokenizer_name(tokenizer, checkpoint: Path) -> str:
     return str(name or checkpoint)
 
 
-def _queue_counts(unique: int) -> dict[int, int]:
-    return {batch: measurement_count(unique, batch) for batch in BATCHES}
+def _queue_counts(unique: int, current_batch: int) -> dict[int, int]:
+    """Build capacity-table counts without leaking one tiny-batch override to others."""
+    override = os.environ.get("MIXEDQ_MEASUREMENT_COUNT")
+    counts = {}
+    for batch in BATCHES:
+        if override is None or batch >= 16 or batch == current_batch:
+            counts[batch] = measurement_count(unique, batch)
+            continue
+        del os.environ["MIXEDQ_MEASUREMENT_COUNT"]
+        try:
+            counts[batch] = measurement_count(unique, batch)
+        finally:
+            os.environ["MIXEDQ_MEASUREMENT_COUNT"] = override
+    return counts
 
 
 def _capacity(checkpoint: Path, queue_counts: dict[int, int], *,
@@ -168,7 +180,7 @@ def _plan(args) -> dict[str, Any]:
     tokenizer = _tokenizer(args.checkpoint)
     queue = build_queue(workload, tokenizer, batch=args.batch,
                         warmup_count=args.warmup_count, cap=args.cap)
-    counts = _queue_counts(workload.unique_count)
+    counts = _queue_counts(workload.unique_count, args.batch)
     capacity_report = _capacity(
         args.checkpoint, counts,
         max_prompt_tokens=queue.max_templated_prompt_tokens,
@@ -287,7 +299,7 @@ def _run(args) -> dict[str, Any]:
     tokenizer = _tokenizer(args.checkpoint)
     queue = build_queue(workload, tokenizer, batch=args.batch,
                         warmup_count=args.warmup_count, cap=args.cap)
-    counts = _queue_counts(workload.unique_count)
+    counts = _queue_counts(workload.unique_count, args.batch)
     capacity_report = _capacity(
         args.checkpoint, counts,
         max_prompt_tokens=queue.max_templated_prompt_tokens,
