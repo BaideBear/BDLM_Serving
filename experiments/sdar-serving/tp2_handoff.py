@@ -43,9 +43,13 @@ def verify_devices(gpus=GPUS, *, torch_module=None):
     _, handoff = modules()
     if tuple(gpus) != GPUS:
         raise ValueError("the two-card lease covers physical GPUs 0 and 4 only")
-    expected = ",".join(handoff.UUID[gpu] for gpu in gpus)
-    if os.environ.get("CUDA_VISIBLE_DEVICES") != expected:
-        raise ValueError("the two-card workload must see exactly the GPU 0 and GPU 4 UUIDs, in that order")
+    # Physical indices ("0,4") let SGLang's NVLink custom all-reduce resolve the device ids;
+    # the UUID list is accepted for single-GPU style launches. Either way the CUDA runtime
+    # below must report exactly the two registered UUIDs in this order.
+    named = ",".join(handoff.UUID[gpu] for gpu in gpus)
+    indexed = ",".join(str(gpu) for gpu in gpus)
+    if os.environ.get("CUDA_VISIBLE_DEVICES") not in (named, indexed):
+        raise ValueError("the two-card workload must see exactly physical GPUs 0 and 4, in that order")
     descriptors = [int(value) for value in os.environ.get("SDAR_HOLDER_FDS", "").split(",") if value]
     if len(descriptors) != len(gpus) or len(set(descriptors)) != len(descriptors) or min(descriptors) < 0:
         raise ValueError("the two-card workload did not inherit one holder lease per GPU")
@@ -153,7 +157,8 @@ def main(argv=None):
                 if holder.compute_pids(handoff.UUID[gpu]):
                     raise RuntimeError(f"GPU {gpu} acquired by another process")
             env = dict(os.environ, CUDA_DEVICE_ORDER="PCI_BUS_ID",
-                       CUDA_VISIBLE_DEVICES=",".join(uuids), MIXEDQ_TP_DEVICES=",".join(uuids),
+                       CUDA_VISIBLE_DEVICES=",".join(str(gpu) for gpu in GPUS),
+                       MIXEDQ_TP_DEVICES=",".join(uuids), MIXEDQ_TP_VISIBLE=",".join(str(gpu) for gpu in GPUS),
                        SDAR_HOLDER_FDS=",".join(str(lock.fileno()) for lock in locks),
                        SDAR_PHYSICAL_GPUS=",".join(str(gpu) for gpu in GPUS), HF_HUB_OFFLINE="1")
             start = guard.process_info(os.getpid())["start"]

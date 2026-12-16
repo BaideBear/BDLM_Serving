@@ -91,7 +91,7 @@ def main():
         SCHEDULER_PRICE_TIME_HEADROOM="1.10",
     )
     if group is not None:
-        os.environ["CUDA_VISIBLE_DEVICES"] = group.device
+        os.environ["CUDA_VISIBLE_DEVICES"] = group.visible_device
         group.start_peers(Path(str(published) + ".tp-peers"))
     if args.head_mask_gate == "off":
         os.environ.pop("BDLM_2B_HEAD_MASK_GATE", None)

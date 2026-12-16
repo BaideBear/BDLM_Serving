@@ -365,8 +365,9 @@ def run(args, config, report, expected_import, *, exercise_loaded=None,
     tp_rank = group.rank if group is not None else 0
     if group is not None:
         # One rank per process and one visible GPU per rank; the model forward is the only
-        # part that is sharded across the group.
-        os.environ["CUDA_VISIBLE_DEVICES"] = group.device
+        # part that is sharded across the group. Physical indices keep SGLang's custom
+        # all-reduce usable on the NVLink pair.
+        os.environ["CUDA_VISIBLE_DEVICES"] = group.visible_device
     if not os.environ.get("CUDA_VISIBLE_DEVICES"):
         raise RuntimeError(
             "Explicitly select one authorized H800 with CUDA_VISIBLE_DEVICES"

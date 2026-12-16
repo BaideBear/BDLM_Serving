@@ -24,6 +24,7 @@ from typing import Any, Callable
 SIZE = "MIXEDQ_TP_SIZE"
 RANK = "MIXEDQ_TP_RANK"
 DEVICES = "MIXEDQ_TP_DEVICES"
+VISIBLE = "MIXEDQ_TP_VISIBLE"
 PORT = "MIXEDQ_TP_PORT"
 
 
@@ -39,12 +40,19 @@ def _die_with_parent() -> None:
 
 
 class TensorParallelGroup:
-    def __init__(self, size: int, rank: int, devices: tuple[str, ...], port: int):
+    def __init__(self, size: int, rank: int, devices: tuple[str, ...], port: int,
+                 visible: tuple[str, ...] | None = None):
         if size < 2 or len(devices) != size or not 0 <= rank < size:
             raise ValueError(f"invalid tensor parallel group: size={size} rank={rank} devices={devices}")
         if len(set(devices)) != size:
             raise ValueError("tensor parallel ranks must use distinct GPUs")
+        visible = tuple(visible) if visible else devices
+        if len(visible) != size:
+            raise ValueError("tensor parallel ranks need one CUDA_VISIBLE_DEVICES entry each")
         self.size, self.rank, self.devices, self.port = size, rank, devices, port
+        # What each rank's CUDA_VISIBLE_DEVICES says: physical indices ("0", "4") when the
+        # launcher knows them (SGLang's custom all-reduce parses them as integers), else UUIDs.
+        self.visible = visible
         self._peers: list[tuple[int, subprocess.Popen, Any]] = []
         self.peer_dir: Path | None = None
 
@@ -56,6 +64,10 @@ class TensorParallelGroup:
     def device(self) -> str:
         return self.devices[self.rank]
 
+    @property
+    def visible_device(self) -> str:
+        return self.visible[self.rank]
+
     def output_dir(self, output: str | Path) -> Path:
         """Rank 0 keeps the requested directory; other ranks write next to it."""
         return peer_output_dir(output, self.rank)
@@ -65,7 +77,8 @@ class TensorParallelGroup:
         return peer_output_dir(output, rank)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"size": self.size, "rank": self.rank, "devices": list(self.devices), "port": self.port}
+        return {"size": self.size, "rank": self.rank, "devices": list(self.devices),
+                "visible": list(self.visible), "port": self.port}
 
     def start_peers(self, peer_dir: str | Path) -> None:
         """Rank 0 starts the other ranks before any CUDA or torch.distributed initialisation."""
@@ -79,7 +92,7 @@ class TensorParallelGroup:
         self.peer_dir.mkdir(parents=True, exist_ok=False)
         for rank in range(1, self.size):
             env = dict(os.environ, MIXEDQ_TP_RANK=str(rank), CUDA_DEVICE_ORDER="PCI_BUS_ID",
-                       CUDA_VISIBLE_DEVICES=self.devices[rank], MIXEDQ_TP_PORT=str(self.port))
+                       CUDA_VISIBLE_DEVICES=self.visible[rank], MIXEDQ_TP_PORT=str(self.port))
             env.pop("PYTHONSTARTUP", None)
             log = (self.peer_dir / f"rank{rank}.log").open("x")
             try:
@@ -156,13 +169,14 @@ def from_env() -> TensorParallelGroup | None:
     rank_text = os.environ.get(RANK, "0")
     if rank_text not in tuple(str(value) for value in range(size)):
         raise ValueError(f"{RANK}={rank_text!r} is outside the group of {size}")
+    visible = tuple(value.strip() for value in os.environ.get(VISIBLE, "").split(",") if value.strip())
     port_text = os.environ.get(PORT) or str(_free_port())
     if not port_text.isdecimal():
         raise ValueError(f"{PORT} must be a TCP port")
-    group = TensorParallelGroup(size, int(rank_text), devices, int(port_text))
+    group = TensorParallelGroup(size, int(rank_text), devices, int(port_text), visible or None)
     # Rank 0 names the rendezvous port once; later readers (the model runner, the peers)
     # must all see the same one.
     os.environ[PORT] = str(group.port)
-    if not group.is_primary and os.environ.get("CUDA_VISIBLE_DEVICES") != group.device:
-        raise RuntimeError("a peer rank must start with exactly its own GPU visible")
+    if os.environ.get("CUDA_VISIBLE_DEVICES") not in (group.visible_device, group.device):
+        raise RuntimeError("a rank must start with exactly its own GPU visible")
     return group

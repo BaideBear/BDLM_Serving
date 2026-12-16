@@ -618,7 +618,7 @@ def run(args):
     tp_size = group.size if group is not None else 1
     published = args.out
     if group is not None:
-        os.environ["CUDA_VISIBLE_DEVICES"] = group.device
+        os.environ["CUDA_VISIBLE_DEVICES"] = group.visible_device
         args.out = group.output_dir(args.out)
         group.start_peers(Path(str(published) + ".tp-peers"))
     if torch.cuda.device_count() != 1 or "H800" not in torch.cuda.get_device_name():
