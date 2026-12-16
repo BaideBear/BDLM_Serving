@@ -46,7 +46,9 @@ def sdar_mixedq(root: Path) -> dict:
     wall = m["wall_seconds"]
     delivered = m["delivered_non_special"]
     cuda = m["forward_cuda_ms"] / 1000.0
-    return dict(requests=m["completed_requests"], wall_seconds=wall, delivered_tokens=delivered,
+    return dict(requests=m["completed_requests"],
+                warmup_requests=r["summary"]["warmup"]["completed_requests"],
+                wall_seconds=wall, delivered_tokens=delivered,
                 global_tps=delivered / wall, decode_cuda_seconds=cuda, decode_cuda_tps=delivered / cuda,
                 tpf=m["tpf"], decode_forwards=m["decoder_forwards"], decode_q=m["decoder_q"],
                 decode_m2t=m["decoder_m2t"], mean_q_per_forward=m["decoder_q"] / m["decoder_forwards"],
@@ -62,7 +64,9 @@ def sdar_native(root: Path) -> dict:
     delivered = m["delivered_non_special"]
     timing = _native_stage(root / "sdar-gsm" / "native-stage-ledger.jsonl")
     cuda = timing["decode_cuda_seconds"]
-    return dict(requests=m["completed_requests"], wall_seconds=wall, delivered_tokens=delivered,
+    return dict(requests=m["completed_requests"],
+                warmup_requests=r["summary"]["warmup"]["completed_requests"],
+                wall_seconds=wall, delivered_tokens=delivered,
                 global_tps=delivered / wall, decode_cuda_seconds=cuda,
                 decode_cuda_tps=delivered / cuda if cuda else None,
                 tpf=m["decoder_m2t"] / timing["decode_forwards"] if timing["decode_forwards"] else None,
@@ -92,9 +96,12 @@ def llada_mixedq(root: Path) -> dict:
     wall = s["wall_ms"] / 1000.0
     delivered = s["committed"]
     cuda = s["forward_cuda_ms"] / 1000.0
-    tp = root / "tensor-parallel.json"
+    tp = root / "fifo" / "tensor-parallel.json"
+    if not tp.exists():
+        tp = root / "tensor-parallel.json"
     agreement = json.loads(tp.read_text()) if tp.exists() else {}
-    return dict(requests=s["request_count"], wall_seconds=wall, delivered_tokens=delivered,
+    return dict(requests=s["request_count"], warmup_requests=s.get("warmup_requests"),
+                wall_seconds=wall, delivered_tokens=delivered,
                 global_tps=delivered / wall, decode_cuda_seconds=cuda, decode_cuda_tps=delivered / cuda,
                 tpf=s["tpf"], decode_forwards=s["decoder_F"], decode_q=s["actual_Q"], decode_m2t=s["M2T"],
                 mean_q_per_forward=s["actual_Q"] / s["decoder_F"],
@@ -110,12 +117,15 @@ def llada_native(root: Path) -> dict:
     delivered = m["delivered_non_special"]
     timing = s.get("decode_timing", {})
     cuda = timing.get("measurement", {}).get("decode_cuda_seconds") or 0.0
-    return dict(requests=m["request_count"], wall_seconds=wall, delivered_tokens=delivered,
+    receipt = json.loads((root / "native-gsm" / "receipt.json").read_text())
+    return dict(requests=m["request_count"], warmup_requests=s.get("warmup_count"),
+                wall_seconds=wall, delivered_tokens=delivered,
                 global_tps=delivered / wall, decode_cuda_seconds=cuda,
                 decode_cuda_tps=delivered / cuda if cuda else None, tpf=None,
                 decode_forwards=timing.get("measurement", {}).get("decode_forwards"),
                 decode_q=timing.get("measurement", {}).get("decode_q"), decode_m2t=None,
-                mean_q_per_forward=None, ranks_agree=True, device_uuids="",
+                mean_q_per_forward=None, ranks_agree=True,
+                device_uuids=",".join(u[4:12] for u in receipt.get("gpu_uuids", [])),
                 source=str(root / "native-gsm"))
 
 

@@ -660,7 +660,11 @@ def run(args):
         tokenizer = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True, trust_remote_code=False)
         prompts = fixed_inputs(tokenizer, args.model, args.seed, args.prompt_length,
                               min_count=max(counts, default=0))
-    runtime = dict(model=args.model, checkpoint_config=fingerprint(json.loads((args.checkpoint/"config.json").read_text())),
+    checkpoint_config = json.loads((args.checkpoint / "config.json").read_text())
+    sdar_architecture = (checkpoint_config.get("architectures") or [None])[0]
+    sdar_experts = ("sglang_FusedMoE"
+                    if sdar_architecture == "SDARMoeForCausalLM" else "none_dense")
+    runtime = dict(model=args.model, checkpoint_config=fingerprint(checkpoint_config),
                    upstream=srt.PIN, project_sources=args.project_sources, GPU=str(torch.cuda.get_device_properties(0).uuid),
                    cuda=torch.version.cuda, torch=str(torch.__version__), flashinfer=version("flashinfer-python"),
                    transformers=version("transformers"), device=torch.cuda.get_device_name(), tp=tp_size, eager=True,
@@ -685,7 +689,7 @@ def run(args):
     if args.snapshot_storage != "cuda":
         runtime["gemma_snapshot_storage"] = args.snapshot_storage
     if args.model == "sdar":
-        runtime.update(experts="none_dense", conditioning="none", sdar_protocol=sdar_protocol,
+        runtime.update(experts=sdar_experts, conditioning="none", sdar_protocol=sdar_protocol,
                        request_policy="llada-frozen-rows-p1of8-sdar-mask-only-v1",
                        snapshot="sdar-post-Q32-KV-and-request-RNG-v1")
         if args.sdar_first_open:
