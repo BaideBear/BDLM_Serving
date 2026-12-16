@@ -276,7 +276,7 @@ def test_frozen_fork_free_retires_clean_cap_without_native_padding_debt():
     assert normalized["head"] == 576
     assert (normalized["M"], normalized["U"], normalized["D"], normalized["valid"]) == (
         0, 0, 0, 17)
-    assert normalized["menu"] == []
+    assert normalized["menu"] == ()
     assert mother.snapshot() == snapshot
     assert mother.dirty == set(range(593, 608))
 
@@ -361,7 +361,7 @@ def test_scan_targets_new_head_after_free_retiring_clean_old_head():
     assert scan["free_retired"] == [32]
     assert normalized["head"] == 64
     assert (normalized["M"], normalized["U"], normalized["D"]) == (32, 32, 0)
-    assert [arm["offer"] for arm in scan["arms"]] == normalized["menu"]
+    assert [arm["offer"] for arm in scan["arms"]] == list(normalized["menu"])
     assert all(arm["probe_target_head"] == 64 for arm in scan["arms"])
     assert all(set(arm["m2t_by_block"]) == {"2"} for arm in scan["arms"])
     assert mother.snapshot() == before

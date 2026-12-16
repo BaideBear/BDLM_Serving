@@ -198,6 +198,11 @@ class AtlasRequest:
         gate.update(source="shadow_pre_mother", F=bill["F"], Q=bill["Q"])
         return gate
 
+    def _invalidate_state_caches(self):
+        for name in ("_block_cache", "_coverage_cache", "_menu_cache",
+                     "_span_cache", "_span_set_cache"):
+            setattr(self, name, None)
+
     def _retire(self):
         retired = []
         while not self.done:
@@ -213,6 +218,11 @@ class AtlasRequest:
                 break
             self.head += B
             self.opened.discard(self.head)
+        if retired:
+            # scan_frozen snapshots the fork before retiring it.  Any menus,
+            # spans, blocks or coverages cached by that snapshot belong to the
+            # old head and must not leak into the normalized probe state.
+            self._invalidate_state_caches()
         return retired
 
     def step(self, q, scores=None, host_pack=None, planned=None):
@@ -560,6 +570,7 @@ class FrozenAtlasRequest(AtlasRequest):
         return d + n_mask + n_prefix, span[-1], required_ok, (n_mask + n_prefix) > 0
 
     def _retire(self):
+        before = (self.head, self.done, self.eos_stop)
         retired = []
         while self.eos_stop is None and not self.done:
             for pos in self.span():
@@ -583,6 +594,8 @@ class FrozenAtlasRequest(AtlasRequest):
         if self.eos_stop is not None and not self.dirty:
             self.tokens.extend(self.ids[max(self.origin, self.head):self.eos_stop])
             self.done = True
+        if (self.head, self.done, self.eos_stop) != before:
+            self._invalidate_state_caches()
         return retired
 
 
