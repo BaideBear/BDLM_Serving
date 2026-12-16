@@ -124,7 +124,7 @@ def read_profile(path):
         failures=dict(Counter(failures.values())))
 
 
-def assemble(paths, required_batches):
+def assemble(paths, required_batches, *, allow_head_only=False):
     samples, blocked, sources, seen = [], set(), [], set()
     identity = None
     coverage = defaultdict(set)
@@ -145,7 +145,16 @@ def assemble(paths, required_batches):
         samples.extend(values)
         sources.append(source)
         blocked.update(rejected)
-    if not required_batches or any(coverage[n] != {HEAD, JOINT} for n in required_batches):
+    if not required_batches:
+        raise ValueError("missing head or legal Q64 timing for a required batch")
+    if allow_head_only:
+        # A model whose Q64 gate never fires on the registered cohort has no joint timing;
+        # single-block serving only ever quotes the head budgets and closing waves are priced
+        # on the same ordinary phase.
+        missing = [n for n in required_batches if HEAD not in coverage[n]]
+        if missing:
+            raise ValueError(f"missing head timing for batches {missing}")
+    elif any(coverage[n] != {HEAD, JOINT} for n in required_batches):
         raise ValueError("missing head or legal Q64 timing for a required batch")
     measured = {(v["concurrency"], v["total_q"]) for v in samples}
     return dict(schema="sdar-fifo-time-input-v1", model="sdar", clock="T_iter_ms",
@@ -170,8 +179,11 @@ if __name__ == "__main__":
     parser.add_argument("profiles", type=Path, nargs="+")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--batches", type=int, nargs="+", default=[16, 32, 64, 128, 256])
+    parser.add_argument("--head-only", action="store_true",
+                        help="single-block SDAR model without a legal Q64 gate: require HEAD timing only")
     a = parser.parse_args()
-    blob = json.dumps(assemble(a.profiles, a.batches), separators=(",", ":"), allow_nan=False).encode()
+    blob = json.dumps(assemble(a.profiles, a.batches, allow_head_only=a.head_only),
+                      separators=(",", ":"), allow_nan=False).encode()
     with a.out.open("xb") as f:
         f.write(blob)
     print(sha256(blob).hexdigest())
