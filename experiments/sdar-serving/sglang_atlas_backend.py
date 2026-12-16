@@ -22,16 +22,17 @@ wave = import_module("experiments.sdar-serving.srt_wave")
 
 
 class _GrantedStep:
-    def _project(self, rows, phase):
+    def _project(self, rows, phase, *args, **kwargs):
+        # The planned-projection arguments (keys, end) pass straight through to the request.
         if phase == "gate_observation" and self.backend.offer is None:
             if not rows or tuple(rows) != self.span() or len(rows) > 32:
                 raise RuntimeError("SDAR shadow gate requires the active B32 span")
             self.backend.offer = 32
             try:
-                return super()._project(rows, phase)
+                return super()._project(rows, phase, *args, **kwargs)
             finally:
                 self.backend.offer = None
-        return super()._project(rows, phase)
+        return super()._project(rows, phase, *args, **kwargs)
 
     def step(self, q):
         if self.backend.offer is not None:
