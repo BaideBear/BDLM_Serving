@@ -22,6 +22,9 @@ TIERS = {"llada21": (4, 8, 16, 32, 64), "gemma": (32, 64, 128, 256, 512), "sdar"
 COUNTS = {"llada21": (1, 2, 4, 8, 16, 32, 64, 128, 256), "gemma": (1, 2, 4, 8, 16, 24, 32),
           "sdar": (1, 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256)}
 ODD_COUNTS = {"llada21": (3, 12, 24, 48, 96, 192), "gemma": (3, 6, 12, 20, 28), "sdar": ()}
+# The 2026-12-11 supplement extended LLaDA 2.1 to a step-4 grid up to 64 and step 16 above
+# (31 batches in all); these levels are selectable with --requests for a spread profile.
+SUPPLEMENT_COUNTS = {"llada21": (20, 28, 36, 40, 44, 52, 56, 60, 80, 112, 144, 160, 176, 208, 224, 240)}
 VERIFIED_SERVICE_N = {"llada21": 64, "gemma": 24, "sdar": 0}
 CAP, PROMPT = 512, 32
 ROW_LIMIT = 8192
@@ -30,7 +33,7 @@ ROW_LIMIT = 8192
 def spread_counts(model, requests):
     if not requests:
         return COUNTS[model]
-    supported = set(COUNTS[model]) | set(ODD_COUNTS[model])
+    supported = set(COUNTS[model]) | set(ODD_COUNTS[model]) | set(SUPPLEMENT_COUNTS.get(model, ()))
     if model == "gemma":
         supported.add(64)
     if set(requests)-supported:

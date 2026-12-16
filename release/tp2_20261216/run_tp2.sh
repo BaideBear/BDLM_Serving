@@ -94,7 +94,8 @@ case "$model:$arm" in
         export SDAR_ROOT="$cluster" SDAR_RUNTIME="$runtime" SDAR_NATIVE_SOURCE="$code"
         export BDLM_KV_READ_POLICY=clean SDAR_PAIRED_FIFO_KV_POOL=1
         if [[ -x $native/gcc10/usr/bin/g++-10 ]]; then
-            export CXX="$native/gcc10/usr/bin/g++-10" CC="$native/gcc10/usr/bin/gcc-10" NVCC_CCBIN="$CXX"
+            export CXX="$native/gcc10/usr/bin/g++-10" CC="$native/gcc10/usr/bin/gcc-10"
+            export NVCC_CCBIN="$CXX"
         fi
         child=$native/bootstrap/bin/python
         args=(-B -u -m release.sdar_gsm.cli --mode run --arm native --tensor-parallel-size 2 --allow-gpu

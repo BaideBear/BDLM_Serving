@@ -139,7 +139,10 @@ def main():
             parser.error(f"the throughput profile requires at least {count} samples")
         warmup = 4 * batch if batch <= 64 else 512 if batch == 256 else 256
         atlas = INPUTS / "atlas180/response-llada21-180.json"
-        timedb = TIMEDB / "per-batch-200-step4-16/llada21/timedb.json"
+        # A tensor parallel run prices waves with the TimeDB sampled on that same geometry;
+        # the response atlas (TPF) is unchanged by tensor parallelism.
+        timedb = Path(os.environ.get("LLADA_TP2_TIMEDB", TIMEDB / "per-batch-200-step4-16/llada21/timedb.json"))
+        closing_timedb = Path(os.environ.get("LLADA_TP2_CLOSING_TIMEDB", INPUTS / "closing-timedb.json"))
         seed, cohort = 20261206, "extension90"
         os.environ.update(
             SCHEDULER_NATIVE_PRICE_LIB=str(args.price_library.resolve()),
@@ -179,7 +182,7 @@ def main():
         "--checkout", str(args.sglang_checkout.resolve()),
         "--corpus", str(args.manifest.resolve()),
         "--atlas", str(atlas), "--timedb", str(timedb),
-        "--closing-timedb", str(INPUTS / "closing-timedb.json"),
+        "--closing-timedb", str(closing_timedb if not args.fixed_arm else INPUTS / "closing-timedb.json"),
         "--count", str(batch), "--seed", str(seed), "--cohort", cohort,
         "--out", str(args.output.resolve()),
         "--fixed-request-count", str(count), "--fixed-warmup-requests", str(warmup),

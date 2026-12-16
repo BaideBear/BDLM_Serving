@@ -269,8 +269,13 @@ def _run(args) -> dict[str, Any]:
     if not args.allow_gpu or args.gpu not in (0, 4):
         raise ValueError("--mode run requires --allow-gpu and --gpu 0|4")
     group = mixedq_tp.from_env()
-    if (group.size if group is not None else 1) != args.tensor_parallel_size:
-        raise ValueError("--tensor-parallel-size must match the MIXEDQ_TP_* launch environment")
+    # The Mixed-Q controller is replicated per rank by this launcher; the native arm gets
+    # its ranks from SGLang's own engine and must not carry the controller group.
+    if args.arm == "mixedq":
+        if (group.size if group is not None else 1) != args.tensor_parallel_size:
+            raise ValueError("--tensor-parallel-size must match the MIXEDQ_TP_* launch environment")
+    elif group is not None:
+        raise ValueError("the native arm must not inherit MIXEDQ_TP_SIZE")
     # Rank 0 publishes the requested directory. Under tensor parallelism every other rank
     # of the Mixed-Q controller is a copy of this process writing beside it.
     output = args.output if group is None else group.output_dir(args.output)
