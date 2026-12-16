@@ -176,7 +176,9 @@ class AtlasRequest:
         return self._gate_from_flags(rows, (confidence >= .9).tolist(), before)
 
     def _gate_from_flags(self, rows, flags, before):
-        masked = {r for r in self.span() if before.get(r) == self.mask_id}
+        # ``before`` is a row->token mapping in ``step`` and the token list itself in ``shadow_gate``.
+        token_at = before.get if hasattr(before, "get") else before.__getitem__
+        masked = {r for r in self.span() if token_at(r) == self.mask_id}
         scores = dict(zip(rows, flags))
         seen = masked & scores.keys()
         num = sum(scores[r] for r in seen)
