@@ -220,9 +220,9 @@ def compact(file, entry, path, eos, *, policy=LEGACY, sglang_bootstrap=False):
              entry["dataset"], entry["cohort"], reason, states], hashed.hexdigest())
 
 
-def registered_sglang_shards(receipt):
+def registered_sglang_shards(receipt, expected_sha=ATTRIBUTION_SHA):
     raw = receipt.read_bytes()
-    require(sha256(raw).hexdigest() == ATTRIBUTION_SHA, "unknown attribution receipt")
+    require(sha256(raw).hexdigest() == expected_sha, "unknown attribution receipt")
     data = json.loads(raw)
     selected = {}
     seen = set()
@@ -237,11 +237,14 @@ def registered_sglang_shards(receipt):
     return selected
 
 
-def export(shards, out, *, attribution=None):
+def export(shards, out, *, attribution=None, config_sha=CONFIG_SHA, entries_sha=ENTRIES_SHA,
+           attribution_sha=ATTRIBUTION_SHA):
+    """``config_sha``/``entries_sha``/``attribution_sha`` default to the SDAR-8B revision."""
     paths, index = {}, {}
     fingerprint = None
     policies = set()
-    selected = registered_sglang_shards(attribution) if attribution is not None else {}
+    selected = (registered_sglang_shards(attribution, attribution_sha)
+                if attribution is not None else {})
     for shard in [*selected, *shards]:
         raw = (shard / "manifest.json").read_bytes()
         manifest = json.loads(raw)
@@ -258,7 +261,7 @@ def export(shards, out, *, attribution=None):
                     and manifest["cap"] == 512 and manifest["menu"] == MENU
                     and manifest["conditional_budget"] == 64, "wrong or unfinished shard")
         require(manifest["gpu_executed"] is True
-                and inputs["ordered_ids_sha256"] == INPUT_SHA and inputs["config_sha256"] == CONFIG_SHA,
+                and inputs["ordered_ids_sha256"] == INPUT_SHA and inputs["config_sha256"] == config_sha,
                 "wrong or unfinished shard")
         # Path implementations may differ (native/uniform probes vs the
         # mother-only W2 control); frozen inputs and protocol must still match.
@@ -267,7 +270,7 @@ def export(shards, out, *, attribution=None):
         fingerprint = current
         entries = inputs["entries"]
         canonical = json.dumps(entries, sort_keys=True, separators=(",", ":")).encode()
-        require(sha256(canonical).hexdigest() == ENTRIES_SHA
+        require(sha256(canonical).hexdigest() == entries_sha
                 and [e["index"] for e in entries] == list(range(180)), "wrong input registry")
         matrix_paths = (manifest["paths"] if "paths" in manifest
                         else manifest["requested_paths"])
@@ -312,6 +315,11 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--attribution", type=Path, help="frozen SDAR native/uniform trajectory receipt")
+    p.add_argument("--config-sha256", default=CONFIG_SHA, help="checkpoint config.json SHA-256 (default: SDAR-8B)")
+    p.add_argument("--entries-sha256", default=ENTRIES_SHA, help="input registry SHA-256 (default: SDAR-8B)")
+    p.add_argument("--attribution-sha256", default=ATTRIBUTION_SHA,
+                   help="attribution receipt SHA-256 (default: SDAR-8B)")
     p.add_argument("shards", type=Path, nargs="+")
     args = p.parse_args()
-    print(export(args.shards, args.out, attribution=args.attribution))
+    print(export(args.shards, args.out, attribution=args.attribution, config_sha=args.config_sha256,
+                 entries_sha=args.entries_sha256, attribution_sha=args.attribution_sha256))

@@ -26,8 +26,14 @@ PINNED = {
     "modeling_sdar.py": "1b274a20da0952ea3f2d07274669da8a94a70f6c3c1614366b4d8e5128c9eb7a",
     "model.safetensors.index.json": "3649bb967710edc0f995e3839a363a069482a1688216f87745248966751d0221",
 }
-# SDAR-30B-A3B-Chat-b32, revision c351bbc37d240aa6871f167e8f92d694281b0c22.
-PINNED_MOE = {}
+# SDAR-30B-A3B-Chat-b32, revision c351bbc37d240aa6871f167e8f92d694281b0c22 (download-manifest.json).
+PINNED_MOE = {
+    "config.json": "101f148dce3a5958596500cd313553cba4ba764bbc338fc9a253f86d0582a363",
+    "generation_config.json": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2",
+    "configuration_sdar_moe.py": "cbac465692a40c9da202357a8bde7de2e4d7ee1293f57340dbbd37f5fc4f4d79",
+    "modeling_sdar_moe.py": "2fc40b63c02ec2f71147e40691993e144260c3c7254cfb595d1da7d803fe6333",
+    "model.safetensors.index.json": "fbc50d6960cd8c3fdc3ec70b9aabfbc4810454ab3f60cede1b6227deeda3047c",
+}
 REVISIONS = {"SDARForCausalLM": PINNED, "SDARMoeForCausalLM": PINNED_MOE}
 
 
