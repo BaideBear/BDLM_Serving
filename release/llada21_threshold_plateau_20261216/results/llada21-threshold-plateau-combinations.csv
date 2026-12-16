@@ -1,0 +1,49 @@
+aggregation,label,status,tolerance_pp,plateau_low,plateau,default_085_on_plateau,selected_loss_pp,selected_loss_pp_ci95_low,selected_loss_pp_ci95_high,selected_speed_vs_085_pct,complete
+all8,八个测试集等权,exploratory,0.25,0.90,0.90–0.95,no,0.1205,-0.2837,0.562,-4.9831,yes
+all8,八个测试集等权,exploratory,0.5,0.85,0.85–0.95,yes,0.3068,-0.1231,0.7351,0.0,yes
+all8,八个测试集等权,exploratory,0.75,0.80,0.80–0.95,yes,0.6466,0.2027,1.0878,4.9818,yes
+all8,八个测试集等权,exploratory,1,0.80,0.80–0.95,yes,0.6466,0.2027,1.0878,4.9818,yes
+all8,八个测试集等权,exploratory,1.5,0.75,0.75–0.95,yes,1.2244,0.7381,1.7039,9.106,yes
+all8,八个测试集等权,exploratory,2,0.75,0.75–0.95,yes,1.2244,0.7381,1.7039,9.106,yes
+pooled8,八个测试集按题目数加权,exploratory,0.25,0.85,0.85–0.95,yes,0.1828,-0.0697,0.4439,0.0,yes
+pooled8,八个测试集按题目数加权,exploratory,0.5,0.80,0.80–0.95,yes,0.4323,0.1683,0.7021,4.9818,yes
+pooled8,八个测试集按题目数加权,exploratory,0.75,0.80,0.80–0.95,yes,0.4323,0.1683,0.7021,4.9818,yes
+pooled8,八个测试集按题目数加权,exploratory,1,0.75,0.75–0.95,yes,0.9109,0.6411,1.1981,9.106,yes
+pooled8,八个测试集按题目数加权,exploratory,1.5,0.75,0.75–0.95,yes,0.9109,0.6411,1.1981,9.106,yes
+pooled8,八个测试集按题目数加权,exploratory,2,0.70,0.70–0.95,yes,1.5927,1.3113,1.8886,13.5705,yes
+extra4,MATH500、Minerva-Algebra、ASDIV、MBPP+,fixed before data,0.25,0.85,0.85–0.95,yes,0.2287,-0.284,0.7418,0.0,yes
+extra4,MATH500、Minerva-Algebra、ASDIV、MBPP+,fixed before data,0.5,0.80,0.80–0.95,yes,0.3972,-0.1204,0.9282,4.9818,yes
+extra4,MATH500、Minerva-Algebra、ASDIV、MBPP+,fixed before data,0.75,0.80,0.80–0.95,yes,0.3972,-0.1204,0.9282,4.9818,yes
+extra4,MATH500、Minerva-Algebra、ASDIV、MBPP+,fixed before data,1,0.80,0.80–0.95,yes,0.3972,-0.1204,0.9282,4.9818,yes
+extra4,MATH500、Minerva-Algebra、ASDIV、MBPP+,fixed before data,1.5,0.75,0.75–0.95,yes,1.3196,0.8129,1.8343,9.106,yes
+extra4,MATH500、Minerva-Algebra、ASDIV、MBPP+,fixed before data,2,0.70,0.70–0.95,yes,1.9715,1.4038,2.5678,13.5705,yes
+original4,GSM8K、HumanEval、MBPP、IFEval,exploratory,0.25,0.90,0.90–0.95,no,0.2453,-0.4543,0.961,-4.9831,yes
+original4,GSM8K、HumanEval、MBPP、IFEval,exploratory,0.5,0.85,0.85–0.95,yes,0.3849,-0.2886,1.0708,0.0,yes
+original4,GSM8K、HumanEval、MBPP、IFEval,exploratory,0.75,0.85,0.85–0.95,yes,0.3849,-0.2886,1.0708,0.0,yes
+original4,GSM8K、HumanEval、MBPP、IFEval,exploratory,1,0.80,0.80–0.95,yes,0.8959,0.1675,1.6169,4.9818,yes
+original4,GSM8K、HumanEval、MBPP、IFEval,exploratory,1.5,0.75,0.75–0.95,yes,1.1291,0.2787,1.9568,9.106,yes
+original4,GSM8K、HumanEval、MBPP、IFEval,exploratory,2,0.75,0.75–0.95,yes,1.1291,0.2787,1.9568,9.106,yes
+math4,GSM8K、MATH500、Minerva-Algebra、ASDIV,exploratory,0.25,0.85,0.85–0.95,yes,0.1457,-0.2462,0.5414,0.0,yes
+math4,GSM8K、MATH500、Minerva-Algebra、ASDIV,exploratory,0.5,0.80,0.80–0.95,yes,0.3144,-0.0511,0.7003,4.9818,yes
+math4,GSM8K、MATH500、Minerva-Algebra、ASDIV,exploratory,0.75,0.75,0.75–0.95,yes,0.7079,0.3265,1.0956,9.106,yes
+math4,GSM8K、MATH500、Minerva-Algebra、ASDIV,exploratory,1,0.75,0.75–0.95,yes,0.7079,0.3265,1.0956,9.106,yes
+math4,GSM8K、MATH500、Minerva-Algebra、ASDIV,exploratory,1.5,0.70,0.70–0.95,yes,1.0216,0.6237,1.4117,13.5705,yes
+math4,GSM8K、MATH500、Minerva-Algebra、ASDIV,exploratory,2,0.70,0.70–0.95,yes,1.0216,0.6237,1.4117,13.5705,yes
+code3,HumanEval、MBPP、MBPP+,exploratory,0.25,0.95,0.95,no,0.0,0.0,0.0,-10.8511,yes
+code3,HumanEval、MBPP、MBPP+,exploratory,0.5,0.90,0.90–0.95,no,0.3616,-0.5818,1.375,-4.9831,yes
+code3,HumanEval、MBPP、MBPP+,exploratory,0.75,0.90,0.90–0.95,no,0.3616,-0.5818,1.375,-4.9831,yes
+code3,HumanEval、MBPP、MBPP+,exploratory,1,0.85,0.85–0.95,yes,0.7595,-0.1697,1.745,0.0,yes
+code3,HumanEval、MBPP、MBPP+,exploratory,1.5,0.80,0.80–0.95,yes,1.3913,0.3667,2.4008,4.9818,yes
+code3,HumanEval、MBPP、MBPP+,exploratory,2,0.80,0.80–0.95,yes,1.3913,0.3667,2.4008,4.9818,yes
+familymax3,三个任务族取最差（数学、代码、IFEval）,exploratory,0.25,0.95,0.95,no,0.0,0.0,0.0,-10.8511,yes
+familymax3,三个任务族取最差（数学、代码、IFEval）,exploratory,0.5,0.90,0.90–0.95,no,0.3616,-0.1088,1.3753,-4.9831,yes
+familymax3,三个任务族取最差（数学、代码、IFEval）,exploratory,0.75,0.90,0.90–0.95,no,0.3616,-0.1088,1.3753,-4.9831,yes
+familymax3,三个任务族取最差（数学、代码、IFEval）,exploratory,1,0.85,0.85–0.95,yes,0.7595,0.077,1.7467,0.0,yes
+familymax3,三个任务族取最差（数学、代码、IFEval）,exploratory,1.5,0.80,0.80–0.95,yes,1.3913,0.4524,2.4008,4.9818,yes
+familymax3,三个任务族取最差（数学、代码、IFEval）,exploratory,2,0.80,0.80–0.95,yes,1.3913,0.4524,2.4008,4.9818,yes
+taskmax8,八个测试集取最差,exploratory,0.25,0.95,0.95,no,0.0,0.0,0.0,-10.8511,yes
+taskmax8,八个测试集取最差,exploratory,0.5,0.95,0.95,no,0.0,0.0,0.0,-10.8511,yes
+taskmax8,八个测试集取最差,exploratory,0.75,0.95,0.95,no,0.0,0.0,0.0,-10.8511,yes
+taskmax8,八个测试集取最差,exploratory,1,0.95,0.95,no,0.0,0.0,0.0,-10.8511,yes
+taskmax8,八个测试集取最差,exploratory,1.5,0.90,0.90–0.95,no,1.0976,0.2729,3.5366,-4.9831,yes
+taskmax8,八个测试集取最差,exploratory,2,0.85,0.85–0.95,yes,1.8293,0.52,4.0244,0.0,yes

@@ -9,6 +9,7 @@
 | FlowBlock 与 Mixed-Q 2026-12-12 | [固定双块实现、正式吞吐、质量、Q64 配对与历史复评](flowblock_20261212/) |
 | FlowBlock 与 Mixed-Q 补测 | [最新阈值下的 BS16 质量、三套负载软 Q 上限对照与反序复核](flowblock_mixedq_retest_20261212/) |
 | LLaDA 2.0-mini 运行时提速 | [可选优化、27 项三负载测速、FOCUS 对照和复现](llada20_runtime_speed_20261213/) |
+| LLaDA 2.1-mini 阈值平台 | [六档 M2T 阈值的八测试集质量、ShareGPT 吞吐、平台判定和复现](llada21_threshold_plateau_20261216/) |
 | 实际采样输入 | [文件、来源、字节数和 SHA-256](inputs/manifest.json)。包含三模型的 M2T 响应样本与耗时表、LLaDA/SDAR 预计算收益表；相同的 LLaDA TimeDB 引用已有文件，不重复存储。不是权重或作图占位数据。 |
 | 历史脚本和结果 | [历史实验目录](../archive/) · [单请求消融](../experiments/t2t/) · [30题 baselines](../experiments/baselines/) · [LLaDA 五方法图与原始计数](../experiments/fixed_batch_edge/) · [Gemma FIFO](../archive/gemma-serving-fifo/) |
 | 本轮时间余量 | [运行](../experiments/sdar-serving/run_margin_sweep.sh) · [EOS 修复单项](../experiments/sdar-serving/run_resident_drain_check.sh) · [汇总](../experiments/sdar-serving/collect_margin_sweep.py) · [画图](../experiments/sdar-serving/plot_margin_sweep.py) · [40 项正式结果](../archive/mixedq-margin-sweep/) · [SDAR 补位后的基线](../archive/sdar-serving-fifo/buffered/) |

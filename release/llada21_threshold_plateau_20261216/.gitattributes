@@ -1,0 +1,11 @@
+# Benchmark data and source checksums use the archived byte representation.
+*.csv -text
+*.json -text
+*.png -text
+*.patch -whitespace
+*.md text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+*.plan text eol=lf
+*.sha256 text eol=lf
+SHA256SUMS text eol=lf

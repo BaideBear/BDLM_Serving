@@ -1,0 +1,31 @@
+[
+  {
+    "task": "MATH500",
+    "budget": "Q32",
+    "mask_threshold": 0.85,
+    "samples": 500,
+    "identical_output_ids": 500,
+    "identical_text": 500,
+    "n33_correct": 373,
+    "n164_correct": 373,
+    "n33_at_cap": 119,
+    "n164_at_cap": 119,
+    "n33_mean_tokens": 968.9,
+    "n164_mean_tokens": 968.9,
+    "verdict_table": {
+      "both_correct": 373,
+      "only_n33_correct": 0,
+      "only_n164_correct": 0,
+      "both_wrong": 127
+    },
+    "n33_gpu": "GPU-a54fb304-7bfb-5269-39c0-1c98fbe5f290",
+    "n164_gpu": "GPU-d3bdc2bc-d19d-e98f-ac79-ab9c6e887e0e",
+    "same_decode_policy": {
+      "edit_threshold": true,
+      "fixed_arm": true,
+      "head_mask_gate": true,
+      "mask_threshold": true,
+      "soft_q_enabled": true
+    }
+  }
+]

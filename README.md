@@ -4,6 +4,8 @@
 
 [HTML 报告](docs/quality-recovery-20261211.html) · [数据与运行身份](release/quality_recovery_20261211/) · [完整发布入口](release/README.md) · [研究交接](docs/research-handoff.md)
 
+[2026-12-16 LLaDA 2.1-mini 阈值平台](release/llada21_threshold_plateau_20261216/)归档六档 M2T 阈值在八个测试集上的 240 格质量、ShareGPT 九档 BS 的 54 点吞吐，以及各测试集组合和容忍度下的质量平台判定。八集等权平均相对 0.95 的损失不超过 1 个百分点的平台覆盖 0.80–0.95，三个任务族各自都不超过 1 个百分点时覆盖 0.85–0.95；0.85 的八集损失为 +0.31 个百分点（95% 区间 -0.12 到 +0.74）。
+
 [2026-12-13 LLaDA 2.0-mini 运行时提速](release/llada20_runtime_speed_20261213/)归档三套负载的 27 项吞吐、与 FOCUS 的全局吞吐对照、阶段计时和可选优化配置。LongBench BS64/128/256 的同卡、同 0% 余量配对，全局吞吐分别提高 17.6%、24.7%、35.0%。
 
 [2026-12-12 实验归档](release/flowblock_20261212/)包含固定双块 FlowBlock、四个质量负载的 Mixed-Q 吞吐与评分、历史质量复评、Q64 软预算配对和复现入口。

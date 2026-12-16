@@ -1,0 +1,56 @@
+--- a/release/quality_recovery_20261211/llada.py
++++ b/release/quality_recovery_20261211/llada.py
+@@ -174,7 +174,13 @@
+             "--native-budget-validator", "--packed-paid-head", "--use-read-ownership",
+             "--compact-decoder-audit", "--unique-prompt-ownership", "--freeze-startup-gc",
+         ])
++    from bdlm_serving.runtime.mixedq_llada_v1 import MASK_THRESHOLD
++
+     scheduler.main()
++    (args.output / "decode-policy.json").write_text(json.dumps({
++        "mask_threshold": MASK_THRESHOLD, "edit_threshold": .50,
++        "head_mask_gate": args.head_mask_gate, "fixed_arm": args.fixed_arm,
++    }, sort_keys=True))
+ 
+     if args.fixed_arm or quality_speed:
+         ordered = {}
+--- a/bdlm_serving/runtime/mixedq_llada_v1.py
++++ b/bdlm_serving/runtime/mixedq_llada_v1.py
+@@ -257,7 +257,10 @@
+ 
+ _ROWS_ONLY = object()
+ # Torch compares the original scalar against a float32 confidence tensor.
+-_MASK_THRESHOLD = unpack("=f", pack("=f", .85))[0]
++MASK_THRESHOLD = float(environ.get("LLADA_MIXEDQ_MASK_THRESHOLD", ".85"))
++if MASK_THRESHOLD not in (.70, .75, .80, .85, .90, .95):
++    raise ValueError("expected a registered LLaDA 2.1 M2T threshold")
++_MASK_THRESHOLD = unpack("=f", pack("=f", MASK_THRESHOLD))[0]
+ 
+ 
+ @dataclass(frozen=True)
+@@ -407,7 +410,7 @@
+             self.spawn_fired = 5*accepted >= 4*len(observed)
+         if host_scores:
+             return _select_host_edits(sampled, old_ids, self.sampled_scores, mask_id)
+-        return select_edits(sampled, old_ids, token.T, conf.T, mask_id)
++        return select_edits(sampled, old_ids, token.T, conf.T, mask_id, mask_threshold=MASK_THRESHOLD)
+ 
+ 
+ class _PaidEventCount:
+--- a/experiments/t2t/serving_slots/ordered_p/llada_fixed_request.py
++++ b/experiments/t2t/serving_slots/ordered_p/llada_fixed_request.py
+@@ -6,12 +6,12 @@
+ from .llada_v5_2b import FixedRequest, P
+ 
+ 
+-def select_edits(sampled, old_ids, draft, confidence, mask_id):
++def select_edits(sampled, old_ids, draft, confidence, mask_id, *, mask_threshold=.85):
+     """Keep the weak fallback only in the earliest sampled block with a MASK."""
+     old = draft.new_tensor([old_ids])
+     idx = draft.new_tensor(sampled)
+     masked = old == mask_id
+-    natural = masked & (confidence > .85)
++    natural = masked & (confidence > mask_threshold)
+     owner = next((r//B for r,t in zip(sampled,old_ids) if t == mask_id), None)
+     if owner is not None:
+         group = masked & (idx // B == owner)
