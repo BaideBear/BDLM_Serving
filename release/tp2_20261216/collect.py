@@ -73,10 +73,21 @@ def sdar_native(root: Path) -> dict:
                 source=str(root / "sdar-gsm"))
 
 
+def _llada_summary(root: Path) -> Path:
+    found = sorted((root / "fifo").glob("*/summary.json"))
+    tuned = [path for path in found if path.parent.name.endswith("tuned_decoder_moe")]
+    if len(tuned) == 1:
+        return tuned[0]
+    if len(found) == 1:
+        return found[0]
+    single = root / "fifo" / "summary.json"
+    if single.exists():
+        return single
+    raise RuntimeError(f"expected one LLaDA summary under {root}/fifo")
+
+
 def llada_mixedq(root: Path) -> dict:
-    found = sorted((root / "fifo").glob("**/summary.json"))
-    if len(found) != 1:
-        raise RuntimeError(f"expected one LLaDA summary under {root}/fifo, found {len(found)}")
+    found = [_llada_summary(root)]
     s = json.loads(found[0].read_text())
     wall = s["wall_ms"] / 1000.0
     delivered = s["committed"]

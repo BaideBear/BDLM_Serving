@@ -21,10 +21,17 @@ ATLAS_INDEX = "22a9306a559178cf854dfbbe96b5f604601190eeb758f5240124e82ddb1fe9fe"
 
 
 def _find_summary(output: Path) -> dict:
+    """The measured window is the tuned decoder MoE arm; fifo/summary.json is its wrapper."""
     found = sorted(output.glob("fifo/*/summary.json"))
-    if len(found) != 1:
-        raise RuntimeError(f"expected one FIFO summary under {output}, found {len(found)}")
-    return json.loads(found[0].read_text())
+    tuned = [path for path in found if path.parent.name.endswith("tuned_decoder_moe")]
+    if len(tuned) == 1:
+        return json.loads(tuned[0].read_text())
+    if len(found) == 1:
+        return json.loads(found[0].read_text())
+    single = output / "fifo" / "summary.json"
+    if len(found) == 0 and single.exists():
+        return json.loads(single.read_text())
+    raise RuntimeError(f"expected one FIFO summary under {output}, found {len(found)}")
 
 
 def _compare_llada_rank(rank: int, peer_output: Path) -> dict:
