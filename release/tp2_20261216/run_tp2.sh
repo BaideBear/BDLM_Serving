@@ -76,6 +76,9 @@ case "$model:$arm" in
         export SDAR_HEADROOM_PERCENT=0 SDAR_GC_OFF=1 SDAR_FAST_VALIDATE=1 SDAR_LAZY_QUOTE=1 SDAR_PLAN_DP=0
         export SCHEDULER_SDAR_FAST=1 SCHEDULER_SDAR_BATCH_SAMPLE=1
         export SDAR_COMPACT_PREFIX_FA2=1 SDAR_PACKED_DECODER_CHECK=1 SCHEDULER_RECORD_Q64_COUNTS=1
+        # build_queue validates alternate BS>=16 warmups only when the override
+        # is present in the environment (4*BS through BS64, 256 above).
+        export MIXEDQ_WARMUP_COUNT=$warmup_mixedq
         # The archived SDAR main curve is open: the soft row cap sits at the physical limit.
         export SDAR_EXPERIMENT_SOFT_Q_TARGET="${SDAR_ROW_TARGET:-8192}"
         : "${SDAR_TIMING:?}" "${SDAR_TIMING_SHA256:?}" "${SDAR_GAINS:?}" "${SDAR_GAINS_SHA256:?}" "${SDAR_ATLAS_SHA256:?}"
