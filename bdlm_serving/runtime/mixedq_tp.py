@@ -95,11 +95,15 @@ class TensorParallelGroup:
                        CUDA_VISIBLE_DEVICES=self.visible[rank], MIXEDQ_TP_PORT=str(self.port))
             env.pop("PYTHONSTARTUP", None)
             log = (self.peer_dir / f"rank{rank}.log").open("x")
+            # The guard's lease descriptors stay valid in the peers so every rank can verify
+            # the holder lease it inherited (SDAR_HOLDER_FDS).
+            leases = tuple(int(value) for value in os.environ.get("SDAR_HOLDER_FDS", "").split(",")
+                           if value.strip().isdigit() and int(value) > 2)
             try:
                 process = subprocess.Popen([sys.executable, *sys.orig_argv[1:]], env=env,
                                            stdin=subprocess.DEVNULL, stdout=log,
                                            stderr=subprocess.STDOUT, start_new_session=False,
-                                           preexec_fn=_die_with_parent)
+                                           preexec_fn=_die_with_parent, pass_fds=leases)
             except BaseException:
                 log.close()
                 raise
