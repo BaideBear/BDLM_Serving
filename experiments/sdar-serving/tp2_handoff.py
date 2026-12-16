@@ -48,8 +48,9 @@ def verify_devices(gpus=GPUS, *, torch_module=None):
     # below must report exactly the two registered UUIDs in this order.
     named = ",".join(handoff.UUID[gpu] for gpu in gpus)
     indexed = ",".join(str(gpu) for gpu in gpus)
-    if os.environ.get("CUDA_VISIBLE_DEVICES") not in (named, indexed):
-        raise ValueError("the two-card workload must see exactly physical GPUs 0 and 4, in that order")
+    allowed = {named, indexed} | {handoff.UUID[gpu] for gpu in gpus} | {str(gpu) for gpu in gpus}
+    if os.environ.get("CUDA_VISIBLE_DEVICES") not in allowed:
+        raise ValueError("the two-card workload must see physical GPUs 0 and 4 (both or one rank's own)")
     descriptors = [int(value) for value in os.environ.get("SDAR_HOLDER_FDS", "").split(",") if value]
     if len(descriptors) != len(gpus) or len(set(descriptors)) != len(descriptors) or min(descriptors) < 0:
         raise ValueError("the two-card workload did not inherit one holder lease per GPU")
@@ -60,12 +61,18 @@ def verify_devices(gpus=GPUS, *, torch_module=None):
         fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
     torch = torch_module or importlib.import_module("torch")
     count = torch.cuda.device_count()
-    if count != len(gpus):
-        raise ValueError(f"the two-card workload sees {count} CUDA devices, expected {len(gpus)}")
-    for position, gpu in enumerate(gpus):
-        seen = str(torch.cuda.get_device_properties(position).uuid).lower().removeprefix("gpu-")
-        if seen != handoff.UUID[gpu][4:].lower():
-            raise ValueError(f"CUDA device {position} is not physical GPU {gpu}")
+    registered = [handoff.UUID[gpu][4:].lower() for gpu in gpus]
+    seen = [str(torch.cuda.get_device_properties(i).uuid).lower().removeprefix("gpu-") for i in range(count)]
+    if count == len(gpus):
+        # The launching process (native engine, guard) sees the whole pair in order.
+        if seen != registered:
+            raise ValueError("CUDA devices are not the registered GPU 0 and GPU 4 in order")
+    elif count == 1:
+        # A tensor parallel rank process sees only its own card, which must be one of the pair.
+        if seen[0] not in registered:
+            raise ValueError("this rank's CUDA device is not one of the registered pair")
+    else:
+        raise ValueError(f"the two-card workload sees {count} CUDA devices")
     return tuple(handoff.UUID[gpu] for gpu in gpus)
 
 

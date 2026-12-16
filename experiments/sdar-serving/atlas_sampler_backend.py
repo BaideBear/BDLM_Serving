@@ -26,21 +26,28 @@ PINNED = {
     "modeling_sdar.py": "1b274a20da0952ea3f2d07274669da8a94a70f6c3c1614366b4d8e5128c9eb7a",
     "model.safetensors.index.json": "3649bb967710edc0f995e3839a363a069482a1688216f87745248966751d0221",
 }
+# SDAR-30B-A3B-Chat-b32, revision c351bbc37d240aa6871f167e8f92d694281b0c22.
+PINNED_MOE = {}
+REVISIONS = {"SDARForCausalLM": PINNED, "SDARMoeForCausalLM": PINNED_MOE}
 
 
 def checkpoint_protocol(checkpoint):
     checkpoint = Path(checkpoint)
-    for name, expected in PINNED.items():
+    cfg = json.loads((checkpoint / "config.json").read_text())
+    arch = (cfg.get("architectures") or [None])[0]
+    pinned = REVISIONS.get(arch)
+    if not pinned:
+        raise ValueError(f"unsupported SDAR architecture or unpinned checkpoint: {arch!r}")
+    for name, expected in pinned.items():
         if sha256((checkpoint / name).read_bytes()).hexdigest() != expected:
             raise ValueError(f"unsupported SDAR checkpoint revision: {name}")
-    cfg = json.loads((checkpoint / "config.json").read_text())
     gen = json.loads((checkpoint / "generation_config.json").read_text())
-    if (cfg["architectures"] != ["SDARForCausalLM"] or cfg.get("sliding_window") is not None
+    if (cfg.get("sliding_window") is not None
             or gen["eos_token_id"] != [151645, 151643]
             or (gen["do_sample"], gen["temperature"], gen["top_k"], gen["top_p"])
             != (True, .6, 20, .95)):
         raise ValueError("unsupported architecture, attention or sampling options")
-    return dict(checkpoint_sha256=PINNED, mask_id=151669, eos_ids=gen["eos_token_id"],
+    return dict(architectures=[arch], checkpoint_sha256=pinned, mask_id=151669, eos_ids=gen["eos_token_id"],
                 threshold=.9, temperature=.6, top_k=20, top_p=.95,
                 threshold_source="existing bdlm_serving/generation.py SDAR protocol; not generation_config.json",
                 confidence="sampled token probability after temperature/top-k/top-p",

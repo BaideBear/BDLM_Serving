@@ -179,13 +179,27 @@ def main(argv=None):
     if args.mode == "check":
         print(json.dumps(report, sort_keys=True))
         return 0
+    from bdlm_serving.runtime import mixedq_tp
+
+    group = mixedq_tp.from_env()
+    published = args.output
+    if group is not None:
+        # Tensor parallel: every rank samples the same trajectories on its own GPU; rank 0's
+        # directory is the atlas of record and the others are compared with it.
+        os.environ["CUDA_VISIBLE_DEVICES"] = group.visible_device
+        args.output = group.output_dir(args.output)
+        group.start_peers(Path(str(published) + ".tp-peers"))
     if (not args.allow_gpu or args.device != "cuda:0"
             or args.output.exists()
             or os.environ.get("SGLANG_EXTERNAL_MODEL_PACKAGE") != "mixedq_sdar_models"):
         parser.error("run requires the GPU guard, fresh output and SDAR model plugin")
-    report["device_uuid"] = guard.verify_device(
-        int(os.environ.get("SDAR_PHYSICAL_GPU", "-1")),
-    )
+    if group is None:
+        report["device_uuid"] = guard.verify_device(
+            int(os.environ.get("SDAR_PHYSICAL_GPU", "-1")),
+        )
+    else:
+        verify_devices = import_module("experiments.sdar-serving.tp2_handoff").verify_devices
+        report["device_uuids"] = list(verify_devices())
     args.output.mkdir(parents=True, exist_ok=False)
     report["status"] = "loading"
 
@@ -196,7 +210,10 @@ def main(argv=None):
 
     save()
     config = json.loads((args.checkpoint / "config.json").read_text())
-    if config["architectures"] != ["SDARForCausalLM"]:
+    identity = {"SDARForCausalLM": ("SDARForCausalLM", "mixedq_sdar_models.sdar"),
+                "SDARMoeForCausalLM": ("SDARMoeForCausalLM", "mixedq_sdar_models.sdar_moe")}.get(
+                    (config.get("architectures") or [None])[0])
+    if identity is None:
         raise ValueError("not the SDAR checkpoint")
     args.backend, args.benchmark = "flashinfer_fa2", False
 
@@ -231,13 +248,40 @@ def main(argv=None):
         runner_module.run(
             args, config, report, expected, exercise_loaded=exercise,
             max_tokens=2048, max_requests=2,
-            model_identity=("SDARForCausalLM", "mixedq_sdar_models.sdar"),
+            model_identity=identity,
         )
     except BaseException as exc:
         report.update(status="failed", error=f"{type(exc).__name__}: {exc}")
         save()
         raise
+    if group is not None:
+        _ATLAS_PRIMARY["report"] = str(args.output)
+        report["tensor_parallel"] = group.finish(published, compare=_compare_atlas_rank)
+        save()
     return 0
+
+
+def _atlas_summaries(output: Path) -> dict:
+    summaries = {}
+    for path in sorted(output.glob("*-*.jsonl")):
+        lines = path.read_text().splitlines()
+        if lines:
+            last = json.loads(lines[-1])
+            if last.get("kind") == "summary":
+                summaries[path.name] = {
+                    key: last.get(key) for key in
+                    ("status", "F", "Q", "M2T", "M2T_in_cap", "padding_M2T", "dN", "output_ids")}
+    return summaries
+
+
+def _compare_atlas_rank(rank, peer_output):
+    primary = _ATLAS_PRIMARY["report"]
+    mine = _atlas_summaries(Path(primary))
+    theirs = _atlas_summaries(peer_output)
+    return {"rank": rank, "agree": mine == theirs, "trajectories": len(theirs)}
+
+
+_ATLAS_PRIMARY = {}
 
 
 if __name__ == "__main__":

@@ -15,7 +15,8 @@ ORDERED_IDS_SHA = "78eb5cb4bb009f2fc188ed5386aa4bc6abe75d4aba1c0a769e60b1f06ee0a
 def qualify(original, extension, checkpoint):
     from transformers import AutoTokenizer
 
-    if json.loads((checkpoint / "config.json").read_text())["architectures"] != ["SDARForCausalLM"]:
+    if (json.loads((checkpoint / "config.json").read_text())["architectures"] or [None])[0] \
+            not in ("SDARForCausalLM", "SDARMoeForCausalLM"):
         raise ValueError("not an SDAR checkpoint")
     tok = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=True)
     if tok.mask_token_id != 151669:
