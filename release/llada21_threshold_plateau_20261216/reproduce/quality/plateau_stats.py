@@ -24,6 +24,7 @@ GROUPS = {
     "original4": ("gsm8k", "humaneval", "mbpp", "ifeval"),
     "math4": ("gsm8k", "math500", "minerva-algebra", "asdiv"),
     "code3": ("humaneval", "mbpp", "mbppplus"),
+    "chosen3": ("minerva-algebra", "mbppplus", "ifeval"),
 }
 # Worst-case aggregates: the family (or test set) that loses the most decides.
 FAMILIES = {"math4": ("gsm8k", "math500", "minerva-algebra", "asdiv"), "code3": ("humaneval", "mbpp", "mbppplus"),

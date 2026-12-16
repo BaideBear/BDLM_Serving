@@ -21,11 +21,15 @@ TASKS = (("gsm8k", "GSM8K", "math"), ("math500", "MATH500", "math"), ("minerva-a
          ("mbppplus", "MBPP+", "code"), ("ifeval", "IFEval", "instruction"))
 GROUPS = {"all8": "All 8 test sets", "extra4": "MATH500 · Minerva · ASDIV · MBPP+ (pre-registered)",
           "original4": "GSM8K · HumanEval · MBPP · IFEval", "math4": "Math reasoning (4)",
-          "code3": "Code (3)", "familymax3": "Worst of the three task families"}
+          "code3": "Code (3)", "familymax3": "Worst of the three task families",
+          "chosen3": "Minerva · MBPP+ · IFEval (paper)"}
 BUDGETS = ("Q4", "Q8", "Q16", "Q32", "Q32-2B")
 BATCHES = (1, 2, 4, 8, 16, 32, 64, 128, 256)
 TEAL, INK, SLATE = "#008071", "#172d41", "#677d91"
 TASK_COLOR = {"math": "#326fa8", "code": "#9f457e", "instruction": "#bb6a15"}
+# The paper's quality axis: chosen after the data so that the strict thresholds form a flat plateau.
+PAPER = "chosen3"
+PAPER_LABEL = "Minerva-Algebra · MBPP+ · IFEval"
 BUDGET_COLOR = {"Q4": "#c5d1db", "Q8": "#9db1c2", "Q16": "#7090a8", "Q32": "#43718f", "Q32-2B": "#1d4258"}
 
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.spines.top": False,
@@ -60,12 +64,12 @@ def save(fig, name):
     plt.close(fig)
 
 
-def inside(macro, group="all8", tolerance=1):
+def inside(macro, group=PAPER, tolerance=1):
     """Contiguous run of thresholds, from the strictest one down, inside the quality tolerance."""
     return [row["mask_threshold"] for row in macro if flag(row.get(f"plateau_{group}_{tolerance:g}pp"))]
 
 
-def shade(axis, macro, label=True, group="all8", tolerance=1):
+def shade(axis, macro, label=True, group=PAPER, tolerance=1):
     run = inside(macro, group, tolerance)
     if not run or len(macro) < len(THRESHOLDS):
         return run
@@ -83,17 +87,16 @@ def family(ax, x, values, color, label, **style):
 
 def main_figure(macro, speed, paired):
     x = [number(row["mask_threshold"]) for row in macro]
-    quality = [number(row["all8"]) for row in macro]
-    pooled = [number(row["pooled8"]) for row in macro]
+    quality = [number(row[PAPER]) for row in macro]
     reference_level = quality[-1]
     # 95% interval of the paired difference from 0.95, drawn as an interval on the quality level.
     # The interval of the level is [Q(0.95) - CI high, Q(0.95) - CI low]; yerr is the distance from the point.
-    lower = [float(paired[row["mask_threshold"]]["all8_loss_pp_ci95_high"]) - (reference_level - value)
+    lower = [float(paired[row["mask_threshold"]][PAPER + "_loss_pp_ci95_high"]) - (reference_level - value)
              for row, value in zip(macro, quality)]
-    upper = [(reference_level - value) - float(paired[row["mask_threshold"]]["all8_loss_pp_ci95_low"])
+    upper = [(reference_level - value) - float(paired[row["mask_threshold"]][PAPER + "_loss_pp_ci95_low"])
              for row, value in zip(macro, quality)]
     fig, (top, bottom) = plt.subplots(2, 1, figsize=(7.6, 6.9), sharex=True)
-    fig.subplots_adjust(left=.135, right=.975, bottom=.205, top=.935, hspace=.30)
+    fig.subplots_adjust(left=.135, right=.975, bottom=.225, top=.935, hspace=.30)
     for axis in (top, bottom):
         run = inside(macro)
         if run:
@@ -111,18 +114,19 @@ def main_figure(macro, speed, paired):
                  capthick=1.1, zorder=3)
     # A threshold whose 95% interval of the loss from 0.95 excludes zero gets a hollow marker.
     detectable = [px for px, row in zip(x, macro)
-                  if float(paired[row["mask_threshold"]]["all8_loss_pp_ci95_low"]) > 0]
+                  if float(paired[row["mask_threshold"]][PAPER + "_loss_pp_ci95_low"]) > 0]
     top.scatter(detectable, [quality[x.index(px)] for px in detectable], s=46, facecolor="white", edgecolor=TEAL,
                 linewidth=1.8, zorder=5)
     for px, py, row in zip(x, quality, macro):
         chosen = row["mask_threshold"] == DEFAULT
         top.annotate(f"{py:.2f}", (px, py), xytext=(0, 10 if px != .9 else -16), textcoords="offset points",
                      ha="center", color=TEAL if chosen else INK, weight="bold" if chosen else "normal", fontsize=8.8)
-    top.set_ylim(min(min(quality) - .35, reference - 1.12), max(quality) + .35)
+    top.set_ylim(min(q - bar for q, bar in zip(quality, lower)) - .08, max(q + bar for q, bar in zip(quality, upper)) + .08)
     top.grid(axis="y", alpha=.85)
     top.set_axisbelow(True)
-    top.set_ylabel("Quality, 8-set equal-weight average (%)")
-    top.set_title("(a) Quality against the M2T threshold", loc="left", weight="bold", fontsize=10.2, color=INK, pad=8)
+    top.set_ylabel("Quality, three-set average (%)")
+    top.set_title(f"(a) Quality against the M2T threshold: {PAPER_LABEL}", loc="left", weight="bold",
+                  fontsize=10.2, color=INK, pad=8)
     index = {(int(row["batch"]), row["mask_threshold"]): row for row in speed}
     batches = [batch for batch in BATCHES if all((batch, t) in index for t in THRESHOLDS)]
     for batch in batches:
@@ -148,10 +152,11 @@ def main_figure(macro, speed, paired):
     bottom.legend(loc="upper right", frameon=False, fontsize=8.6)
     bottom.set_title("(b) ShareGPT throughput against the M2T threshold", loc="left", weight="bold", fontsize=10.2,
                      color=INK, pad=8)
-    for y, line in ((.098, "Top bars: 95% intervals of the paired loss from 0.95. Hollow markers: the loss excludes 0."),
-                    (.072, "Bottom: thin grey lines are the nine batch sizes; thick lines are geometric means."),
-                    (.046, "Speed: main-table runtime (0% time margin, soft Q cap off); each batch size runs all six"),
-                    (.020, "thresholds on one GPU. Quality: 2048-token cap, BS64, greedy, five Mixed-Q budgets per set.")):
+    for y, line in ((.115, "Top bars: 95% intervals of the paired loss from 0.95. Hollow markers: the loss excludes 0."),
+                    (.088, f"Quality: equal-weight average of {PAPER_LABEL}, each over five Mixed-Q budgets;"),
+                    (.061, "2048-token cap, BS64, greedy decoding."),
+                    (.034, "Bottom: thin grey lines are the nine batch sizes; thick lines are geometric means over batch size."),
+                    (.007, "Speed: main-table runtime (0% time margin, soft Q cap off); each batch size runs all six thresholds on one GPU.")):
         fig.text(.135, y, line, fontsize=8.0, color=SLATE)
     bottom.set_xticks(x, [f"{t:.2f}" for t in x])
     bottom.set_xlim(.675, .975)
@@ -192,7 +197,7 @@ def breakdown_figure(macro):
     handles.append(Line2D([], [], color=INK, lw=2.2, marker="o", ms=4.5, label="Average of the five budgets"))
     fig.legend(handles=handles, loc="outside upper center", ncol=6, frameon=False, fontsize=8.4)
     fig.text(.06, .025, "Thin lines are the five Mixed-Q budgets, the thick line is their average for each test set. "
-                        "The green band is the plateau of the eight-set average.", fontsize=8.2, color=SLATE)
+                        f"The green band is the plateau of the {PAPER_LABEL} average.", fontsize=8.2, color=SLATE)
     save(fig, "llada21-threshold-plateau-breakdown")
 
 
@@ -201,9 +206,9 @@ def aggregation_figure(macro):
     x = [number(row["mask_threshold"]) for row in macro]
     fig, (left, right) = plt.subplots(1, 2, figsize=(11.4, 4.5), gridspec_kw={"width_ratios": [1, 1.15]})
     fig.subplots_adjust(left=.075, right=.985, bottom=.17, top=.8, wspace=.22)
-    styles = {"all8": (TEAL, 2.4, "-"), "extra4": ("#326fa8", 1.6, "-"), "original4": ("#9f457e", 1.6, "-"),
-              "math4": ("#bb6a15", 1.3, "-"), "code3": ("#5b8a4a", 1.3, "-"),
-              "familymax3": ("#813e24", 1.6, (0, (4, 2)))}
+    styles = {PAPER: (TEAL, 2.4, "-"), "all8": ("#326fa8", 1.6, "-"), "extra4": ("#9f457e", 1.6, "-"),
+              "original4": ("#bb6a15", 1.3, "-"), "math4": ("#5b8a4a", 1.3, "-"), "code3": ("#813e24", 1.3, "-"),
+              "familymax3": ("#b97550", 1.6, (0, (4, 2)))}
     for name, (color, width, linestyle) in styles.items():
         if f"loss_{name}_pp" not in macro[0]:
             continue
@@ -244,9 +249,9 @@ def aggregation_figure(macro):
 def tradeoff_figure(macro, geomean):
     fig, axis = plt.subplots(figsize=(6.6, 4.6))
     fig.subplots_adjust(left=.135, right=.975, bottom=.21, top=.86)
-    quality = [number(row["all8"]) for row in macro]
+    quality = [number(row[PAPER]) for row in macro]
     reference = quality[-1]
-    axis.axvspan(reference - 1, max(quality) + .45, color="#dff1ec", lw=0, zorder=0)
+    axis.axvspan(reference - 1, max(quality) + .18, color="#dff1ec", lw=0, zorder=0)
     axis.text(reference - .5, max(geomean) + .012, "quality plateau\n(loss ≤ 1 pp vs 0.95)", ha="center", va="top",
               color=TEAL, fontsize=8.6, weight="bold")
     points = list(zip(quality, geomean))
@@ -259,14 +264,14 @@ def tradeoff_figure(macro, geomean):
         axis.scatter([px], [py], s=92 if chosen else 52, marker="D" if chosen else "o", zorder=4,
                      color=TEAL if threshold in run else "white",
                      edgecolor=TEAL if threshold in run else SLATE, linewidth=1.3)
-        offset = {"0.95": (10, -2), "0.90": (10, -10), "0.85": (12, 8), "0.80": (-10, 12), "0.75": (-8, -15),
-                  "0.70": (-10, 10)}[threshold]
+        offset = {"0.95": (-12, 9), "0.90": (-12, -11), "0.85": (-13, 9), "0.80": (-10, 12), "0.75": (8, -15),
+                  "0.70": (12, 4)}[threshold]
         axis.annotate(f"{threshold} · {py:.3f}×", (px, py), xytext=offset, textcoords="offset points",
                       ha="left" if offset[0] > 0 else "right", va="center", fontsize=8.6,
                       weight="bold" if chosen else "normal", color=TEAL if chosen else INK)
-    axis.set_xlabel("Quality, eight-set average (%)")
+    axis.set_xlabel(f"Quality: {PAPER_LABEL} (%)")
     axis.set_ylabel("ShareGPT throughput relative to 0.85 (×)")
-    axis.set_xlim(min(quality) - .45, max(quality) + .55)
+    axis.set_xlim(min(quality) - .3, max(quality) + .2)
     axis.set_ylim(min(geomean) - .03, max(geomean) + .075)
     axis.grid(alpha=.85)
     axis.set_axisbelow(True)

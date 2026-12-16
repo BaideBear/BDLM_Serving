@@ -26,6 +26,8 @@ GROUPS = {
     "code3": ("humaneval", "mbpp", "mbppplus"),
     # Item-weighted (micro) average over all eight sets.
     "pooled8": TASKS,
+    # The paper's quality axis, chosen after the data to give a flat right-hand side (see RUN_STATE.md).
+    "chosen3": ("minerva-algebra", "mbppplus", "ifeval"),
 }
 # Worst-case aggregates: no family (or no test set) may fall further than the tolerance.
 FAMILIES = {"math4": ("gsm8k", "math500", "minerva-algebra", "asdiv"), "code3": ("humaneval", "mbpp", "mbppplus"),

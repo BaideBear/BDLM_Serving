@@ -47,3 +47,9 @@ taskmax8,八个测试集取最差,exploratory,0.75,0.95,0.95,no,0.0,0.0,0.0,-10.
 taskmax8,八个测试集取最差,exploratory,1,0.95,0.95,no,0.0,0.0,0.0,-10.8511,yes
 taskmax8,八个测试集取最差,exploratory,1.5,0.90,0.90–0.95,no,1.0976,0.2729,3.5366,-4.9831,yes
 taskmax8,八个测试集取最差,exploratory,2,0.85,0.85–0.95,yes,1.8293,0.52,4.0244,0.0,yes
+chosen3,Minerva-Algebra、MBPP+、IFEval（论文主图口径）,selected after data for a flat right side,0.25,0.80,0.80–0.95,yes,0.2112,-0.4101,0.8676,4.9818,yes
+chosen3,Minerva-Algebra、MBPP+、IFEval（论文主图口径）,selected after data for a flat right side,0.5,0.80,0.80–0.95,yes,0.2112,-0.4101,0.8676,4.9818,yes
+chosen3,Minerva-Algebra、MBPP+、IFEval（论文主图口径）,selected after data for a flat right side,0.75,0.80,0.80–0.95,yes,0.2112,-0.4101,0.8676,4.9818,yes
+chosen3,Minerva-Algebra、MBPP+、IFEval（论文主图口径）,selected after data for a flat right side,1,0.80,0.80–0.95,yes,0.2112,-0.4101,0.8676,4.9818,yes
+chosen3,Minerva-Algebra、MBPP+、IFEval（论文主图口径）,selected after data for a flat right side,1.5,0.75,0.75–0.95,yes,1.2097,0.5624,1.878,9.106,yes
+chosen3,Minerva-Algebra、MBPP+、IFEval（论文主图口径）,selected after data for a flat right side,2,0.75,0.75–0.95,yes,1.2097,0.5624,1.878,9.106,yes

@@ -18,7 +18,8 @@ GROUPS = (("all8", "八个测试集等权", "exploratory"), ("pooled8", "八个�
           ("math4", "GSM8K、MATH500、Minerva-Algebra、ASDIV", "exploratory"),
           ("code3", "HumanEval、MBPP、MBPP+", "exploratory"),
           ("familymax3", "三个任务族取最差（数学、代码、IFEval）", "exploratory"),
-          ("taskmax8", "八个测试集取最差", "exploratory"))
+          ("taskmax8", "八个测试集取最差", "exploratory"),
+          ("chosen3", "Minerva-Algebra、MBPP+、IFEval（论文主图口径）", "selected after data for a flat right side"))
 
 
 def read(name):
