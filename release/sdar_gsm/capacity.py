@@ -43,6 +43,10 @@ class KVSizing:
     bytes_per_token: int
     weights_bytes: int | None
     weights_source: str
+    # Per-rank figures when the model is sharded over several GPUs; 1 for a single GPU.
+    tensor_parallel_size: int = 1
+    checkpoint_bytes_per_token: int | None = None
+    checkpoint_weights_bytes: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -55,7 +59,14 @@ def _dtype_name(config: Mapping[str, Any]) -> str:
     return value.lower()
 
 
-def load_kv_sizing(checkpoint: str | Path) -> KVSizing:
+def load_kv_sizing(checkpoint: str | Path, tensor_parallel_size: int = 1) -> KVSizing:
+    """KV and weight bytes of one rank.
+
+    With tensor parallelism the key/value heads and the weights are split evenly over the
+    ranks, so each GPU holds ``1 / tensor_parallel_size`` of both.
+    """
+    if type(tensor_parallel_size) is not int or tensor_parallel_size <= 0:
+        raise CapacityError("tensor_parallel_size must be a positive integer")
     checkpoint = Path(checkpoint)
     config_path = checkpoint / "config.json"
     try:
@@ -96,17 +107,24 @@ def load_kv_sizing(checkpoint: str | Path) -> KVSizing:
     else:
         weights_bytes = None
         weights_source = "unavailable"
+    if kv_heads % tensor_parallel_size:
+        raise CapacityError(
+            f"{kv_heads} KV heads cannot be split over {tensor_parallel_size} tensor parallel ranks")
+    per_rank_weights = None if weights_bytes is None else weights_bytes // tensor_parallel_size
     return KVSizing(
         schema="sdar-gsm-kv-sizing-v1",
         checkpoint=str(checkpoint),
         layers=layers,
-        kv_heads=kv_heads,
+        kv_heads=kv_heads // tensor_parallel_size,
         head_dim=head_dim,
         dtype=dtype,
         dtype_bytes=dtype_bytes,
-        bytes_per_token=bytes_per_token,
-        weights_bytes=weights_bytes,
+        bytes_per_token=bytes_per_token // tensor_parallel_size,
+        weights_bytes=per_rank_weights,
         weights_source=weights_source,
+        tensor_parallel_size=tensor_parallel_size,
+        checkpoint_bytes_per_token=bytes_per_token,
+        checkpoint_weights_bytes=weights_bytes,
     )
 
 

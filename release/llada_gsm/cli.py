@@ -80,7 +80,8 @@ def _run(args) -> dict[str, Any]:
                       output=args.output, batch=args.batch, gpu=args.gpu,
                       gpu_uuid=args.gpu_uuid,
                       mem_fraction_static=args.mem_fraction_static,
-                      max_total_tokens=args.max_total_tokens)
+                      max_total_tokens=args.max_total_tokens,
+                      tensor_parallel_size=args.tensor_parallel_size)
 
 
 def _score(args) -> dict[str, Any]:
@@ -192,6 +193,8 @@ parser.add_argument("--gpu-uuid")
 parser.add_argument("--allow-gpu", action="store_true")
 parser.add_argument("--mem-fraction-static", type=float, default=0.85)
 parser.add_argument("--max-total-tokens", type=int)
+parser.add_argument("--tensor-parallel-size", type=int, choices=(1, 2), default=1,
+                    help="ranks over GPUs 0 and 4 (NVLink); the two-card launcher names the devices")
 
 
 def main(argv=None) -> int:

@@ -8,7 +8,9 @@ is recorded it serializes the engine's already-decoded output text.
 """
 from __future__ import annotations
 
+import importlib
 import json
+import os
 from pathlib import Path
 from time import perf_counter_ns
 from typing import Any
@@ -86,10 +88,31 @@ def generate_phase(engine, plan, rows, *, phase: str, seed: int, special_ids) ->
     }
 
 
+def native_decode_timing(ledger: Path, delivered: int) -> dict[str, Any]:
+    """Decode CUDA time of the measured interval from the rank-0 scheduler ledger."""
+    phases = importlib.import_module("release.llada_gsm.native_observer").summarize(ledger)
+    measured = phases.get("measurement", {})
+    seconds = measured.get("decode_cuda_ms", 0.0) / 1000.0
+    return {
+        "source": "rank-0 scheduler CUDA events around every forward issued by the dLLM algorithm",
+        "warmup": phases.get("warmup", {}),
+        "measurement": dict(measured, decode_cuda_seconds=seconds),
+        "decode_cuda_tokens_per_second": delivered / seconds if seconds else None,
+    }
+
+
 def run_native(*, workload_path: str | Path, checkpoint: str | Path, output: str | Path,
                batch: int, gpu: int, gpu_uuid: str,
                mem_fraction_static: float = 0.85,
-               max_total_tokens: int | None = None) -> dict[str, Any]:
+               max_total_tokens: int | None = None,
+               tensor_parallel_size: int = 1) -> dict[str, Any]:
+    """Run the unmodified SGLang engine; two ranks use the NVLink pair 0 and 4.
+
+    With tensor parallelism SGLang replicates the scheduler on each rank and only rank 0
+    keeps the decode CUDA events, so a two-rank engine is not counted twice.
+    """
+    if tensor_parallel_size not in (1, 2):
+        raise ValueError("tensor_parallel_size must be 1 or 2")
     if gpu not in (0, 4):
         raise ValueError("native LLaDA requires registered physical GPU 0 or 4")
     if not gpu_uuid:
@@ -103,8 +126,9 @@ def run_native(*, workload_path: str | Path, checkpoint: str | Path, output: str
     write_json(output / "plan.json", plan_manifest(plan, arm="native"))
 
     import torch
-    if torch.cuda.device_count() != 1:
-        raise RuntimeError("native execution requires exactly one CUDA_VISIBLE_DEVICES device")
+    if torch.cuda.device_count() != tensor_parallel_size:
+        raise RuntimeError(
+            f"native execution requires exactly {tensor_parallel_size} visible CUDA_VISIBLE_DEVICES device(s)")
     checkpoint = Path(checkpoint).resolve()
     config = json.loads((checkpoint / "config.json").read_text(encoding="utf-8"))
     if config.get("architectures") != [ARCHITECTURE]:
@@ -127,7 +151,7 @@ def run_native(*, workload_path: str | Path, checkpoint: str | Path, output: str
 
     kwargs: dict[str, Any] = {
         "model_path": str(checkpoint), "trust_remote_code": True,
-        "dtype": "bfloat16", "tp_size": 1,
+        "dtype": "bfloat16", "tp_size": tensor_parallel_size,
         "max_running_requests": plan.batch,
         "max_total_tokens": max_total_tokens,
         "disable_radix_cache": True, "random_seed": 20261206,
@@ -141,7 +165,8 @@ def run_native(*, workload_path: str | Path, checkpoint: str | Path, output: str
     receipt = {
         "schema": "llada-gsm-native-receipt-v1", "arm": "native", "status": "starting",
         "checkpoint": str(checkpoint), "checkpoint_architecture": ARCHITECTURE,
-        "gpu": gpu, "batch": plan.batch, "sglang_version": sglang.__version__,
+        "gpu": gpu, "tensor_parallel_size": tensor_parallel_size,
+        "batch": plan.batch, "sglang_version": sglang.__version__,
         "algorithm": ALGORITHM, "algorithm_config": {"block_size": BLOCK_SIZE,
                                                       "threshold": THRESHOLD},
         "kv_sizing": sizing.to_dict(), "required_max_total_tokens": estimate,
@@ -151,14 +176,23 @@ def run_native(*, workload_path: str | Path, checkpoint: str | Path, output: str
     }
     write_json(output / "receipt.json", receipt)
     try:
-        # This is the registered holder FD/UUID check, not a numeric-selector guess.
-        receipt["holder_uuid"] = verify_device(gpu)
-        visible_uuid = str(torch.cuda.get_device_properties(0).uuid).lower().removeprefix("gpu-")
-        requested_uuid = gpu_uuid.lower().removeprefix("gpu-")
-        if visible_uuid != requested_uuid:
-            raise RuntimeError(f"CUDA device UUID {visible_uuid} is not requested {requested_uuid}")
-        receipt["gpu_uuid"] = visible_uuid
-        engine = sglang.Engine(**kwargs)
+        if tensor_parallel_size > 1:
+            # The two-card lease names both GPUs; rank 0 is the first one.
+            verify_devices = importlib.import_module("experiments.sdar-serving.tp2_handoff").verify_devices
+            receipt["gpu_uuids"] = list(verify_devices())
+        else:
+            # This is the registered holder FD/UUID check, not a numeric-selector guess.
+            receipt["holder_uuid"] = verify_device(gpu)
+            visible_uuid = str(torch.cuda.get_device_properties(0).uuid).lower().removeprefix("gpu-")
+            requested_uuid = gpu_uuid.lower().removeprefix("gpu-")
+            if visible_uuid != requested_uuid:
+                raise RuntimeError(f"CUDA device UUID {visible_uuid} is not requested {requested_uuid}")
+            receipt["gpu_uuid"] = visible_uuid
+        # Rank 0 of the scheduler records the decode CUDA events in a ledger outside the engine.
+        stage_ledger = output / "native-decode-ledger.jsonl"
+        os.environ["LLADA_NATIVE_STAGE_LEDGER"] = str(stage_ledger)
+        engine_class = importlib.import_module("release.llada_gsm.native_observer").observed_engine_class()
+        engine = engine_class(**kwargs)
         receipt["gpu_started"] = True
         write_json(output / "receipt.json", receipt)
         specials = set(tokenizer.all_special_ids) | {156895}
@@ -179,6 +213,7 @@ def run_native(*, workload_path: str | Path, checkpoint: str | Path, output: str
                 "completion_tokens", "delivered_non_special", "finish_reasons")},
             "speed": native_metrics(measurement),
             "native_counters": native_counter_audit(),
+            "decode_timing": native_decode_timing(stage_ledger, measurement["delivered_non_special"]),
             "quality_status": "pending_score_phase",
             "timing_hot_path": {
                 "score_operations": 0, "tokenizer_decode_operations": 0,

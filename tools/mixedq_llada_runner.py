@@ -358,6 +358,15 @@ def run(args, config, report, expected_import, *, exercise_loaded=None,
     if args.benchmark:
         from tools import mixedq_runner_pairs as pairs
 
+    from bdlm_serving.runtime import mixedq_tp
+
+    group = mixedq_tp.from_env()
+    tp_size = group.size if group is not None else 1
+    tp_rank = group.rank if group is not None else 0
+    if group is not None:
+        # One rank per process and one visible GPU per rank; the model forward is the only
+        # part that is sharded across the group.
+        os.environ["CUDA_VISIBLE_DEVICES"] = group.device
     if not os.environ.get("CUDA_VISIBLE_DEVICES"):
         raise RuntimeError(
             "Explicitly select one authorized H800 with CUDA_VISIBLE_DEVICES"
@@ -415,12 +424,17 @@ def run(args, config, report, expected_import, *, exercise_loaded=None,
         enable_deterministic_inference=getattr(args, "deterministic", False),
         enable_torch_compile=os.environ.get("MIXEDQ_TORCH_COMPILE") == "1",
         skip_tokenizer_init=True,
-        disable_custom_all_reduce=True,
-        tp_size=1,
+        # The NVLink custom all-reduce is the low-latency path for a two-rank group; it is
+        # irrelevant for a single rank.
+        disable_custom_all_reduce=(tp_size == 1) or os.environ.get("MIXEDQ_TP_CUSTOM_AR") == "0",
+        tp_size=tp_size,
         pp_size=1,
         dp_size=1,
         ep_size=1,
     )
+    if tp_size > 1:
+        # ModelRunner joins tcp://<dist_init_addr>; every rank of the group uses the same one.
+        server.dist_init_addr = f"127.0.0.1:{group.port}"
     model_config = ModelConfig.from_server_args(server)
     expected_arch, expected_module = model_identity
     if config["architectures"] != [expected_arch] or expected_arch not in ModelRegistry.get_supported_archs():
@@ -440,13 +454,13 @@ def run(args, config, report, expected_import, *, exercise_loaded=None,
             model_config=model_config,
             mem_fraction_static=server.mem_fraction_static,
             gpu_id=0,
-            tp_rank=0,
-            tp_size=1,
+            tp_rank=tp_rank,
+            tp_size=tp_size,
             moe_ep_rank=0,
             moe_ep_size=1,
             pp_rank=0,
             pp_size=1,
-            nccl_port=get_open_port(),
+            nccl_port=group.port if group is not None else get_open_port(),
             server_args=server,
         )
         if (
@@ -461,6 +475,7 @@ def run(args, config, report, expected_import, *, exercise_loaded=None,
             torch=str(torch.__version__),
             sglang_sha=PIN,
             runner_attention_backend="triton",
+            tensor_parallel=group.to_dict() if group is not None else {"size": 1, "rank": 0},
         )
         with torch.inference_mode():
             if exercise_loaded is not None:
@@ -473,6 +488,12 @@ def run(args, config, report, expected_import, *, exercise_loaded=None,
                 exercise(runner, args, config, report, bind)
     finally:
         if torch.distributed.is_initialized():
+            if tp_size > 1:
+                try:
+                    # Leave the collectives together so neither rank tears down NCCL under the other.
+                    torch.distributed.barrier()
+                except Exception as error:  # keep the original failure of this rank visible
+                    print(f"tensor parallel closing barrier failed: {error!r}", flush=True)
             destroy_model_parallel()
             destroy_distributed_environment()
 

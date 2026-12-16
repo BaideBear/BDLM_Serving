@@ -235,7 +235,13 @@ def run_mixedq(
     max_total_tokens: int,
     headroom_percent: int = 0,
     mem_fraction_static: float = 0.80,
+    group=None,
 ) -> dict[str, Any]:
+    """Run the Mixed-Q arm; ``group`` is this process's tensor parallel rank, if any.
+
+    Every rank executes the same controller on one GPU. Only the model forward is sharded,
+    so the decode time of record is the one observed on rank 0.
+    """
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     srt = importlib.import_module("tools.mixedq_llada_runner")
@@ -276,6 +282,7 @@ def run_mixedq(
         "mem_fraction_static": mem_fraction_static,
         "checkpoint_config_fingerprint": policy_timing.fingerprint(config),
         "timing_runtime": timing_payload["runtime"],
+        "tensor_parallel": group.to_dict() if group is not None else {"size": 1, "rank": 0},
     }
     captured: dict[str, Any] = {}
     from release.fixed_quality.policy import SDARFixed, configured_arm
@@ -374,6 +381,15 @@ def run_mixedq(
         report["gpu_started"] = True
         report["sglang_patch_import"] = str(expected_import)
 
+    # The dense 8B and the 30B-A3B MoE checkpoint share the SDAR controller; only the
+    # registered SGLang model class differs.
+    architecture = (config.get("architectures") or [None])[0]
+    model_identity = {
+        "SDARForCausalLM": ("SDARForCausalLM", "mixedq_sdar_models.sdar"),
+        "SDARMoeForCausalLM": ("SDARMoeForCausalLM", "mixedq_sdar_models.sdar_moe"),
+    }.get(architecture)
+    if model_identity is None:
+        raise ValueError(f"unsupported SDAR architecture {architecture!r}")
     args = SimpleNamespace(
         benchmark=False,
         checkpoint=Path(checkpoint),
@@ -389,7 +405,7 @@ def run_mixedq(
             exercise_loaded=exercise_loaded,
             max_requests=plan.batch,
             max_tokens=int(max_total_tokens),
-            model_identity=("SDARForCausalLM", "mixedq_sdar_models.sdar"),
+            model_identity=model_identity,
             mem_fraction_static=mem_fraction_static,
         )
         if "measurement" not in captured:

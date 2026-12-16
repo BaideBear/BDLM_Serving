@@ -70,7 +70,15 @@ def run_native(
     max_total_tokens: int,
     gpu: int,
     mem_fraction_static: float | None = None,
+    tensor_parallel_size: int = 1,
 ) -> dict[str, Any]:
+    """Run the unmodified SGLang engine; two ranks use the NVLink pair 0 and 4.
+
+    With tensor parallelism SGLang replicates the scheduler on each rank. Only rank 0
+    keeps the physical ledger and the CUDA events; the ledger is not doubled.
+    """
+    if tensor_parallel_size not in (1, 2):
+        raise ValueError("tensor_parallel_size must be 1 or 2")
     native, contract, _, _ = _native_modules()
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
@@ -79,6 +87,8 @@ def run_native(
         checkpoint=checkpoint, output=engine_dir, max_active=plan.batch,
     )
     overrides: dict[str, Any] = {"max_total_tokens": int(max_total_tokens)}
+    if tensor_parallel_size > 1:
+        overrides["tp_size"] = tensor_parallel_size
     if mem_fraction_static is not None:
         overrides["mem_fraction_static"] = float(mem_fraction_static)
     server_args = native.build_server_args(
@@ -99,6 +109,7 @@ def run_native(
         "status": "starting",
         "gpu_started": False,
         "gpu": gpu,
+        "tensor_parallel_size": tensor_parallel_size,
         "batch": plan.batch,
         "queue_count": plan.count,
         "unique_count": plan.unique_count,
@@ -114,10 +125,15 @@ def run_native(
             "disable_radix_cache": server_args.disable_radix_cache,
             "disable_overlap_schedule": server_args.disable_overlap_schedule,
             "dllm_algorithm": server_args.dllm_algorithm,
+            "tp_size": server_args.tp_size,
         },
     }
     os.environ["SDAR_NATIVE_LEDGER"] = str(Path(prepared["ledger_path"]).resolve())
-    receipt["gpu_uuid"] = verify_device(gpu)
+    if tensor_parallel_size > 1:
+        verify_devices = importlib.import_module("experiments.sdar-serving.tp2_handoff").verify_devices
+        receipt["gpu_uuids"] = list(verify_devices())
+    else:
+        receipt["gpu_uuid"] = verify_device(gpu)
     engine = native.observed_engine_class()(server_args=server_args)
     receipt["gpu_started"] = True
     special_ids = set(tokenizer.all_special_ids) | {native.MASK_ID}

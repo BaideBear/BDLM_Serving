@@ -13,6 +13,8 @@ SDAR GPU lease is inherited; the CLI itself refuses ``--mode run`` without
 from __future__ import annotations
 
 import argparse
+from functools import partial
+from hashlib import sha256
 import importlib
 import importlib.util
 import json
@@ -20,6 +22,8 @@ import os
 from pathlib import Path
 import sys
 from typing import Any
+
+from bdlm_serving.runtime import mixedq_tp
 
 from . import capacity as capacity_mod
 from . import scoring
@@ -61,8 +65,9 @@ def _queue_counts(unique: int) -> dict[int, int]:
 
 def _capacity(checkpoint: Path, queue_counts: dict[int, int], *,
               max_prompt_tokens: int, cap: int, gpu_memory_gb: float,
-              mem_fraction_static: float, activation_reserve_gb: float):
-    sizing = capacity_mod.load_kv_sizing(checkpoint)
+              mem_fraction_static: float, activation_reserve_gb: float,
+              tensor_parallel_size: int = 1):
+    sizing = capacity_mod.load_kv_sizing(checkpoint, tensor_parallel_size)
     return capacity_mod.capacity_table(
         sizing,
         queue_counts=queue_counts,
@@ -171,6 +176,7 @@ def _plan(args) -> dict[str, Any]:
         gpu_memory_gb=args.gpu_memory_gb,
         mem_fraction_static=args.mem_fraction_static,
         activation_reserve_gb=args.activation_reserve_gb,
+        tensor_parallel_size=args.tensor_parallel_size,
     )
     source = None
     source_error = None
@@ -224,12 +230,52 @@ def _plan(args) -> dict[str, Any]:
     return payload
 
 
+_TP_COUNTERS = ("completed_requests", "decoder_forwards", "decoder_q", "decoder_m2t",
+                "decoder_t2t", "decoder_request_participations", "delivered_non_special",
+                "truncations")
+
+
+def _outputs_digest(path: Path) -> str:
+    digest = sha256()
+    with path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            digest.update(json.dumps(json.loads(line)["output_ids"]).encode())
+    return digest.hexdigest()
+
+
+def _compare_tp_rank(primary_output: Path, primary: dict[str, Any], rank: int,
+                     peer_output: Path) -> dict[str, Any]:
+    """A peer rank is only accepted when it made the same decisions and delivered the same tokens."""
+    peer = json.loads((peer_output / "receipt.json").read_text(encoding="utf-8"))
+    mine = primary["summary"]["measurement"]
+    theirs = peer["summary"]["measurement"]
+    differing = [key for key in _TP_COUNTERS if mine.get(key) != theirs.get(key)]
+    same_outputs = (_outputs_digest(primary_output / "outputs.jsonl")
+                    == _outputs_digest(peer_output / "outputs.jsonl"))
+    return {
+        "rank": rank,
+        "agree": not differing and same_outputs,
+        "counters_differ": differing,
+        "same_outputs": same_outputs,
+        "timing": {key: theirs.get(key) for key in (
+            "wall_seconds", "decode_span_ms", "forward_cuda_ms", "prefill_wall_ms")},
+    }
+
+
 def _run(args) -> dict[str, Any]:
     # The formal launcher wraps this process in
     # ``python -m release.phase_gate measure -- ...``.  Do not acquire a second
     # flock here: a launcher-held shared lock is already the measurement gate.
     if not args.allow_gpu or args.gpu not in (0, 4):
         raise ValueError("--mode run requires --allow-gpu and --gpu 0|4")
+    group = mixedq_tp.from_env()
+    if (group.size if group is not None else 1) != args.tensor_parallel_size:
+        raise ValueError("--tensor-parallel-size must match the MIXEDQ_TP_* launch environment")
+    # Rank 0 publishes the requested directory. Under tensor parallelism every other rank
+    # of the Mixed-Q controller is a copy of this process writing beside it.
+    output = args.output if group is None else group.output_dir(args.output)
+    if group is not None and args.arm == "mixedq":
+        group.start_peers(Path(str(args.output) + ".tp-peers"))
     workload = load_workload(args.workload)
     if args.expected_workload_sha256 and workload.payload_sha256 != args.expected_workload_sha256:
         raise WorkloadError("workload SHA-256 differs from --expected-workload-sha256")
@@ -244,6 +290,7 @@ def _run(args) -> dict[str, Any]:
         gpu_memory_gb=args.gpu_memory_gb,
         mem_fraction_static=args.mem_fraction_static,
         activation_reserve_gb=args.activation_reserve_gb,
+        tensor_parallel_size=args.tensor_parallel_size,
     )
     required, bs256_bounds = _select_max_tokens(args, queue, capacity_report)
     max_total_tokens = args.max_total_tokens or required
@@ -267,6 +314,7 @@ def _run(args) -> dict[str, Any]:
             max_total_tokens=max_total_tokens,
             gpu=args.gpu,
             mem_fraction_static=args.mem_fraction_static,
+            tensor_parallel_size=args.tensor_parallel_size,
         )
     else:
         if args.headroom_percent != 0:
@@ -289,12 +337,18 @@ def _run(args) -> dict[str, Any]:
             gains=args.gains,
             gains_sha256=args.gains_sha256,
             atlas_sha256=args.atlas_sha256,
-            output=args.output,
+            output=output,
             tokenizer=tokenizer,
             max_total_tokens=max_total_tokens,
             headroom_percent=args.headroom_percent,
             mem_fraction_static=args.mem_fraction_static,
+            group=group,
         )
+    if group is not None and args.arm == "mixedq":
+        receipt["tensor_parallel"] = group.finish(
+            Path(args.output), compare=partial(_compare_tp_rank, Path(output), receipt))
+    else:
+        receipt["tensor_parallel"] = {"size": args.tensor_parallel_size, "rank": 0}
     receipt["gpu_started"] = True
     receipt["measurement_policy"] = {
         "wall_clock_stopped_before_export": True,
@@ -316,15 +370,15 @@ def _run(args) -> dict[str, Any]:
         "not_scored" if receipt.get("outputs_exported") else "unaccepted"
     )
     receipt["score"] = None
-    (args.output / "caliber.json").write_text(
+    (output / "caliber.json").write_text(
         json.dumps(receipt["caliber"], indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
-    (args.output / "capacity.json").write_text(
+    (output / "capacity.json").write_text(
         json.dumps(capacity_report, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
-    (args.output / "receipt.json").write_text(
+    (output / "receipt.json").write_text(
         json.dumps(receipt, indent=2, sort_keys=True, allow_nan=False) + "\n",
         encoding="utf-8",
     )
@@ -481,6 +535,8 @@ def parse_args(argv=None):
     parser.add_argument("--atlas-sha256")
     parser.add_argument("--headroom-percent", type=int, choices=(0, 10, 20, 30), default=0)
     parser.add_argument("--gpu", type=int, choices=(0, 4))
+    parser.add_argument("--tensor-parallel-size", type=int, choices=(1, 2), default=1,
+                        help="ranks over GPUs 0 and 4 (NVLink); the launcher names the devices")
     parser.add_argument("--allow-gpu", action="store_true")
     parser.add_argument("--gpu-memory-gb", type=float, default=80.0)
     parser.add_argument("--mem-fraction-static", type=float, default=0.80)

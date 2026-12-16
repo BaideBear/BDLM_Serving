@@ -362,16 +362,22 @@ def _check_kv_ledger(live, frozen, prefix=None):
     return debt, prefix_rows
 
 
-def _tp1_attention_kwargs(config):
+def _attention_kwargs(config, tp_size=1):
+    """Attention geometry of one tensor parallel rank: heads are split evenly over the ranks."""
     names = ("num_attention_heads", "num_key_value_heads", "head_dim")
     if not any(name in config for name in names):
         if config.get("architectures"):
             raise ValueError("checkpoint is missing attention geometry")
         return {}  # Legacy synthetic runner configurations.
     values = tuple(config.get(name) for name in names)
-    if any(type(v) is not int or v <= 0 for v in values) or values[0] % values[1]:
-        raise ValueError(f"invalid TP1 attention geometry: {values}")
-    return dict(zip(("hq", "hkv", "dim"), values))
+    if (any(type(v) is not int or v <= 0 for v in values) or values[0] % values[1]
+            or type(tp_size) is not int or tp_size <= 0 or values[1] % tp_size):
+        raise ValueError(f"invalid attention geometry for TP{tp_size}: {values}")
+    return dict(zip(("hq", "hkv", "dim"), (values[0] // tp_size, values[1] // tp_size, values[2])))
+
+
+# Historical name; the single-rank call keeps its original meaning.
+_tp1_attention_kwargs = _attention_kwargs
 
 
 class _Driver:
@@ -402,7 +408,7 @@ class _Driver:
         self.allocator = runner.token_to_kv_pool_allocator
         self.vocab = config["vocab_size"]
         self.layers = config["num_hidden_layers"]
-        self.attention_kwargs = _tp1_attention_kwargs(config)
+        self.attention_kwargs = _attention_kwargs(config, getattr(runner, "tp_size", 1))
         self.live = []
         self.schedule_transport = schedule_transport
         if single_schedule_plan and not (schedule_transport and frozen):

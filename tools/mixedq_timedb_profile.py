@@ -577,11 +577,47 @@ def profile_spread(args, counts, prompts, config_hash, open_case, raw, previous,
                 profile_group(args, cases, prompts, config_hash, open_case, raw, resources, execute, blocked)
 
 
+def _profile_transitions(path):
+    """The (case, repeat, state and transition) sequence of one rank's raw iterations."""
+    rows = []
+    with (path / "raw_iterations.jsonl").open("rb") as handle:
+        for line in handle:
+            record = json.loads(line)
+            rows.append((record["case_id"], record["repeat_id"], record["status"],
+                         record.get("transition_sha256"), record.get("T_iter_ms")))
+    return rows
+
+
+def _compare_profile_rank(rank, peer_output):
+    """A peer rank is accepted when it replayed the same states and transitions in the same order."""
+    primary = _PROFILE_RANK_OUTPUT["primary"]
+    peer = _profile_transitions(peer_output)
+    mine = _profile_transitions(primary)
+    same = [(case, repeat, status, transition) for case, repeat, status, transition, _ in mine] == [
+        (case, repeat, status, transition) for case, repeat, status, transition, _ in peer]
+    shapes = (primary / "shape_manifest.jsonl").read_bytes() == (peer_output / "shape_manifest.jsonl").read_bytes()
+    return {"rank": rank, "agree": same and shapes, "iterations": len(peer),
+            "median_iteration_ms": sorted(ms for *_, ms in peer if ms is not None)[len(peer) // 2] if peer else None}
+
+
+_PROFILE_RANK_OUTPUT: dict = {}
+
+
 def run(args):
     import torch
     from importlib.metadata import version
     from tools import mixedq_llada_runner as srt
+    from bdlm_serving.runtime import mixedq_tp
 
+    # Under tensor parallelism every rank profiles the same restored states on its own GPU;
+    # rank 0's directory is the profile of record and the other ranks are compared with it.
+    group = mixedq_tp.from_env()
+    tp_size = group.size if group is not None else 1
+    published = args.out
+    if group is not None:
+        os.environ["CUDA_VISIBLE_DEVICES"] = group.device
+        args.out = group.output_dir(args.out)
+        group.start_peers(Path(str(published) + ".tp-peers"))
     if torch.cuda.device_count() != 1 or "H800" not in torch.cuda.get_device_name():
         raise RuntimeError("requires one authorized H800 through the GPU holder guard")
     if os.environ.get("SGLANG_MOE_CONFIG_DIR"):
@@ -624,7 +660,7 @@ def run(args):
     runtime = dict(model=args.model, checkpoint_config=fingerprint(json.loads((args.checkpoint/"config.json").read_text())),
                    upstream=srt.PIN, project_sources=args.project_sources, GPU=str(torch.cuda.get_device_properties(0).uuid),
                    cuda=torch.version.cuda, torch=str(torch.__version__), flashinfer=version("flashinfer-python"),
-                   transformers=version("transformers"), device=torch.cuda.get_device_name(), tp=1, eager=True,
+                   transformers=version("transformers"), device=torch.cuda.get_device_name(), tp=tp_size, eager=True,
                    dtype="bf16", runtime_row_limit=ROW_LIMIT, conditioning="native",
                    decoder_attention="flashinfer_fa2", full="sglang_triton" if args.model=="gemma" else None,
                    experts="sglang_fused_tanh" if args.model=="gemma" else "sglang_FusedMoE",
@@ -635,6 +671,8 @@ def run(args):
                    allocator=os.environ.get("PYTORCH_ALLOC_CONF"),
                    gemma_logit_storage="shared" if args.model=="gemma" else None,
                    gemma_preparation="reuse_canonical_and_share_encoder" if args.model=="gemma" else None)
+    if group is not None:
+        runtime["tensor_parallel_devices"] = list(group.devices)
     if args.logit_workspace_rows:
         runtime["gemma_logit_workspace_rows"] = args.logit_workspace_rows
     if args.conditioning_workspace_rows:
@@ -700,9 +738,14 @@ def run(args):
             def exercise_sdar(runner, cfg, _, bind):
                 profile(partial(module.open_case, runner, cfg, bind, illegal_state=IllegalState,
                                 first_open=args.sdar_first_open, staggered=args.sdar_staggered_open))
+            identity = {"SDARForCausalLM": ("SDARForCausalLM", "mixedq_sdar_models.sdar"),
+                        "SDARMoeForCausalLM": ("SDARMoeForCausalLM", "mixedq_sdar_models.sdar_moe")}.get(
+                            (config.get("architectures") or [None])[0])
+            if identity is None:
+                raise ValueError(f"unsupported SDAR architecture {config.get('architectures')!r}")
             srt.run(args, config, {}, srt.check_checkout(args.checkout, require_transport=True),
                     exercise_loaded=exercise_sdar, max_tokens=limit*(args.prompt_length+CAP)+32,
-                    max_requests=limit, model_identity=("SDARForCausalLM", "mixedq_sdar_models.sdar"))
+                    max_requests=limit, model_identity=identity)
         elif args.model == "llada21":
             config, _ = srt.check_checkpoint(args.checkpoint, srt.ROOT/"benchmarks/checkpoints/llada21.json")
             args.benchmark = False
@@ -736,6 +779,10 @@ def run(args):
 
                 profile(open_case)
     (args.out/"terminal.json").write_text(json.dumps(dict(status="complete",config_hash=config_hash))+"\n")
+    if group is not None:
+        _PROFILE_RANK_OUTPUT["primary"] = args.out
+        (args.out / "tensor-parallel.json").write_text(
+            json.dumps(group.finish(published, compare=_compare_profile_rank), indent=2, sort_keys=True) + "\n")
 
 
 def main():

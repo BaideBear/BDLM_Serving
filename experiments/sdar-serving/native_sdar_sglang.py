@@ -306,7 +306,18 @@ def _install_observers() -> None:
 
 
 def observed_scheduler_process(*args, **kwargs):
-    """Rebuild observers in the spawned scheduler before native execution."""
+    """Rebuild observers in the spawned scheduler before native execution.
+
+    SGLang replicates the scheduler on every tensor parallel rank. Only rank 0 keeps the
+    physical ledger and the CUDA events, so a two-rank engine is not counted twice and the
+    other rank carries no device-to-host observation copies.
+    """
+    rank = args[3] if len(args) > 3 else int(kwargs.get("tp_rank", 0))
+    _OBSERVER_STATE["tp_rank"] = int(rank)
+    if int(rank) != 0:
+        from sglang.srt.managers.scheduler import run_scheduler_process
+
+        return run_scheduler_process(*args, **kwargs)
     _OBSERVER_STATE["ledger_path"] = os.environ["SDAR_NATIVE_LEDGER"]
     _install_observers()
     from sglang.srt.managers.scheduler import run_scheduler_process

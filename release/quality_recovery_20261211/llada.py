@@ -10,12 +10,34 @@ from pathlib import Path
 import re
 import sys
 
+from bdlm_serving.runtime import mixedq_tp
+
 
 BATCHES = (1, 2, 4, 8, 16, 32, 64, 128, 256)
 REPO = Path(__file__).resolve().parents[2]
 INPUTS = REPO / "release/inputs/llada21"
 TIMEDB = REPO / "docs/mixedq/timedb"
 ATLAS_INDEX = "22a9306a559178cf854dfbbe96b5f604601190eeb758f5240124e82ddb1fe9fe"
+
+
+def _find_summary(output: Path) -> dict:
+    found = sorted(output.glob("fifo/*/summary.json"))
+    if len(found) != 1:
+        raise RuntimeError(f"expected one FIFO summary under {output}, found {len(found)}")
+    return json.loads(found[0].read_text())
+
+
+def _compare_llada_rank(rank: int, peer_output: Path) -> dict:
+    """A peer rank is accepted when it made the same decisions and delivered the same tokens."""
+    mine, theirs = _LLADA_SUMMARIES["primary"], _find_summary(peer_output)
+    keys = ("request_count", "decoder_F", "prefill_F", "committed", "M2T", "actual_Q", "prompt_Q",
+            "output_sha256", "stop_reasons", "fallback_waves", "queue_sha256")
+    differing = [key for key in keys if mine.get(key) != theirs.get(key)]
+    return {"rank": rank, "agree": not differing, "differing": differing,
+            "timing": {key: theirs.get(key) for key in ("wall_ms", "forward_cuda_ms", "prefill_ms")}}
+
+
+_LLADA_SUMMARIES: dict[str, dict] = {}
 
 
 class CompletionCapture(dict):
@@ -45,6 +67,11 @@ def main():
     parser.add_argument("--fixed-arm", choices=("q4", "q8", "q16", "q32", "q32-2b"))
     parser.add_argument("--head-mask-gate", default="0", help="maximum head MASKs or off")
     args = parser.parse_args()
+    group = mixedq_tp.from_env()
+    # Under tensor parallelism each rank is a copy of this process on one GPU. Rank 0 keeps
+    # the requested output directory; the other ranks write beside it for the final comparison.
+    published = args.output
+    args.output = group.output_dir(args.output) if group is not None else args.output
     if args.output.exists():
         parser.error("select a fresh output directory")
     if args.fixed_arm and args.batch != 64:
@@ -63,6 +90,9 @@ def main():
         CUDA_VISIBLE_DEVICES=args.gpu,
         SCHEDULER_PRICE_TIME_HEADROOM="1.10",
     )
+    if group is not None:
+        os.environ["CUDA_VISIBLE_DEVICES"] = group.device
+        group.start_peers(Path(str(published) + ".tp-peers"))
     if args.head_mask_gate == "off":
         os.environ.pop("BDLM_2B_HEAD_MASK_GATE", None)
     else:
@@ -171,6 +201,11 @@ def main():
             "--compact-decoder-audit", "--unique-prompt-ownership", "--freeze-startup-gc",
         ])
     scheduler.main()
+    if group is not None:
+        _LLADA_SUMMARIES["primary"] = _find_summary(args.output)
+        summary = json.dumps(
+            group.finish(published, compare=_compare_llada_rank), indent=2, sort_keys=True) + "\n"
+        (args.output / "tensor-parallel.json").write_text(summary)
 
     if args.fixed_arm or quality_speed:
         ordered = {}
