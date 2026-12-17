@@ -185,6 +185,7 @@ def main():
         runtime._Driver = CaptureDriver
 
     skip_closing = os.environ.get("LLADA_TP2_SKIP_CLOSING") == "1"
+    skip_moe_config = os.environ.get("LLADA_TP2_SKIP_MOE_CONFIG") == "1"
     if skip_closing:
         os.environ["LLADA_TP2_NO_CLOSING"] = "1"
     sys.argv = [
@@ -200,14 +201,15 @@ def main():
         "--count", str(batch), "--seed", str(seed), "--cohort", cohort,
         "--out", str(args.output.resolve()),
         "--fixed-request-count", str(count), "--fixed-warmup-requests", str(warmup),
-        "--steady-windows", "2", "--decoder-moe-arm", "tuned_decoder_moe",
+        "--steady-windows", "1" if skip_moe_config else "2",
+        "--decoder-moe-arm", "tuned_decoder_moe",
         "--trace-retention", "events", "--batch-frozen-sampling",
         "--use-committed-prefix", "--use-logit-extrema", "--use-prefill-kv-only", "--use-host-edits",
     ]
     if not args.fixed_arm:
         sys.argv.extend([
             "--atlas-index-sha256", ATLAS_INDEX, "--price-row-target", soft_query_target,
-            *([] if os.environ.get("LLADA_TP2_SKIP_MOE_CONFIG") == "1" else
+            *([] if skip_moe_config else
               ["--paired-decoder-moe-config", str(INPUTS / "moe.json")]),
             "--probe-other-h800",
             "--use-setwise-slot-checks", "--use-price-solver", "--use-shared-quote-menu",

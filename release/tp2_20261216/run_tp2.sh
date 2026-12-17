@@ -115,9 +115,9 @@ case "$model:$arm" in
     llada21:mixedq)
         export PYTHONPATH="$code:$checkout/python:$deps_path"
         export MIXEDQ_TP_SIZE=2
-        # The archived paired MoE config and closing table were measured on TP1.
-        # TP2 uses the validated smoke settings instead of applying those tables.
-        export LLADA_TP2_SKIP_MOE_CONFIG="${LLADA_TP2_SKIP_MOE_CONFIG:-1}"
+        # The closing table was measured on TP1 and has no TP2 counterpart.
+        # The paired MoE config is retained by default, as in the passed BS64 smoke.
+        export LLADA_TP2_SKIP_MOE_CONFIG="${LLADA_TP2_SKIP_MOE_CONFIG:-0}"
         export LLADA_TP2_SKIP_CLOSING="${LLADA_TP2_SKIP_CLOSING:-1}"
         # Main-table LLaDA 2.1: decode 0.85 / T2T 0.50, 0% time margin, soft Q cap off.
         export LLADA_MIXEDQ_MASK_THRESHOLD="${LLADA_THRESHOLD:-0.85}" BDLM_2B_HEAD_MASK_GATE="${LLADA_HEAD_GATE:-0}"
