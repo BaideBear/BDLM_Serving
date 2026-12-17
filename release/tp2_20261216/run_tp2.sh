@@ -96,6 +96,9 @@ case "$model:$arm" in
         export PYTHONPATH="$code:$(dirname "$manifest"):$native/site:$native/site/nvidia_cutlass_dsl/dsl_packages:$deps_path"
         export SDAR_ROOT="$cluster" SDAR_RUNTIME="$runtime" SDAR_NATIVE_SOURCE="$code"
         export BDLM_KV_READ_POLICY=clean SDAR_PAIRED_FIFO_KV_POOL=1
+        # The native runner pins 256 by default and accepts 512 at BS256 only
+        # when the override is present in the environment as well as the CLI.
+        export MIXEDQ_WARMUP_COUNT=$warmup_native
         # Rank 0 of the engine records decode CUDA events around every physical forward.
         export SDAR_NATIVE_STAGE_LEDGER="$out/sdar-gsm/native-stage-ledger.jsonl"
         if [[ -x $native/gcc10/usr/bin/g++-10 ]]; then
