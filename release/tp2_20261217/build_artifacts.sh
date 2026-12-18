@@ -14,6 +14,7 @@ cd "$code"
 python3 -m release.tp2_20261217.collect_all \
     "$root/sweeps-v1" "$legacy/results.csv" "$out/tp2-speed-results.csv" --strict
 cp "$root/zero-headroom-ab-summary.csv" "$out/zero-headroom-ab-summary.csv"
+sed -i 's/\r$//' "$out/tp2-speed-results.csv" "$out/zero-headroom-ab-summary.csv"
 python3 -m release.tp2_20261217.report \
     "$out/tp2-speed-results.csv" "$out/results.html" \
     "$out/zero-headroom-ab-summary.csv"

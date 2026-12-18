@@ -30,18 +30,14 @@ touch "$root/lanes/started"
     bash "$code/release/tp1_retest_20261218/run_tp1_speed_lane.sh" \
         llada21 "$u0" longbench
     bash "$code/release/tp1_retest_20261218/run_tp1_slo_lane.sh" \
-        llada20 "$u0" sharegpt
-    bash "$code/release/tp1_retest_20261218/run_tp1_slo_lane.sh" \
-        llada21 "$u0" sharegpt
+        llada20 "$u0" longbench
 ) > "$root/lanes/gpu0.log" 2>&1 &
 echo "$!" > "$root/lanes/gpu0.pid"
 
 (
     bash "$code/release/tp1_retest_20261218/run_tp1_slo_lane.sh" \
-        llada21 "$u4" wildchat
-    bash "$code/release/tp1_retest_20261218/run_tp1_slo_lane.sh" \
-        llada20 "$u4" longbench
-    bash "$code/release/tp1_retest_20261218/run_tp1_slo_lane.sh" \
         llada20 "$u4" wildchat
+    bash "$code/release/tp1_retest_20261218/run_tp1_slo_lane.sh" \
+        llada21 "$u4" sharegpt
 ) > "$root/lanes/gpu4.log" 2>&1 &
 echo "$!" > "$root/lanes/gpu4.pid"

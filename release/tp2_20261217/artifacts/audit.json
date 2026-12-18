@@ -1,0 +1,17 @@
+{
+  "rows": 108,
+  "expected": 108,
+  "ab_rows": 3,
+  "sdar_sharegpt_exact_outputs": [
+    "BS1 exact (256 outputs)",
+    "BS2 exact (256 outputs)",
+    "BS4 exact (256 outputs)",
+    "BS8 exact (256 outputs)",
+    "BS16 exact (1024 outputs)",
+    "BS32 exact (1024 outputs)",
+    "BS64 exact (1024 outputs)",
+    "BS128 exact (1024 outputs)",
+    "BS256 exact (1024 outputs)"
+  ],
+  "errors": []
+}

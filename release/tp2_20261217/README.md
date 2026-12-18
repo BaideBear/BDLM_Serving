@@ -67,7 +67,7 @@ communication group and graph-capture context.
   confirmation.
 - `artifacts/audit.json`, `artifacts/SHA256SUMS`: final consistency audit and
   artifact digests.
-- `results.html`: self-contained charts and exact tables for all datasets,
+- `artifacts/results.html`: self-contained charts and exact tables for all datasets,
   models, methods and batch sizes.
 - `collect_all.py`, `report.py`, `verify_speed.py`, `build_artifacts.sh`:
   collection, HTML rendering and final audit.
@@ -90,6 +90,28 @@ OPTIMIZED uses the registered defaults.
 
 LLaDA 2.1 三点的计数和输出哈希完全一致。SDAR-30B 的 ShareGPT 九档交付
 序列与旧版逐条一致。
+
+## Full-matrix summary
+
+The complete 108-row matrix is in `artifacts/tp2-speed-results.csv`. Every
+Mixed-Q row passed the 0% time-headroom audit and records `ranks_agree=true`.
+Mixed-Q beats native SGLang in global throughput at 52 of the 54 points; the
+two exceptions are SDAR-30B at BS1 on ShareGPT and WildChat. The final audit
+has no errors.
+
+| Model | Dataset | Points | Mixed-Q global speedup range | Geomean global | Geomean Decode CUDA | BS1 global | BS256 global |
+|---|---|---:|---:|---:|---:|---:|---:|
+| SDAR-30B-A3B | ShareGPT | 9 | 0.938–2.467× | 1.598× | 1.654× | 77.35 tok/s | 1,931.23 tok/s |
+| SDAR-30B-A3B | WildChat | 9 | 0.755–2.302× | 1.512× | 1.581× | 75.43 tok/s | 1,884.42 tok/s |
+| SDAR-30B-A3B | LongBench | 9 | 1.671–2.406× | 2.078× | 1.848× | 74.59 tok/s | 1,110.73 tok/s |
+| LLaDA 2.1-mini | ShareGPT | 9 | 1.337–2.532× | 1.914× | 2.390× | 170.80 tok/s | 3,876.61 tok/s |
+| LLaDA 2.1-mini | WildChat | 9 | 1.287–2.534× | 1.949× | 2.421× | 155.99 tok/s | 3,452.22 tok/s |
+| LLaDA 2.1-mini | LongBench | 9 | 1.318–2.580× | 1.933× | 2.723× | 144.18 tok/s | 2,369.91 tok/s |
+
+The biggest remaining gap is SDAR-30B BS1: its WildChat decode CUDA path is
+slower than native, while LongBench’s Mixed-Q global throughput still wins
+through lower host overhead. The ShareGPT tables below give the batched
+trajectory; `artifacts/results.html` contains all three workloads.
 
 ## ShareGPT results
 
