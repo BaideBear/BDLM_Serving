@@ -4,6 +4,8 @@
 
 [HTML 报告](docs/quality-recovery-20261211.html) · [数据与运行身份](release/quality_recovery_20261211/) · [完整发布入口](release/README.md) · [研究交接](docs/research-handoff.md)
 
+[TP2 优化与测速](release/tp2_20261217/)覆盖 SDAR-30B-A3B、LLaDA 2.1-mini 以及三套负载的原生 SGLang 对照。[单卡吞吐与 SLO 复测](release/tp1_retest_20261218/)覆盖 LLaDA 两版的 Mixed-Q。两套新测试均使用 0% 时间余量。
+
 [2026-12-16 LLaDA 2.1-mini 阈值平台](release/llada21_threshold_plateau_20261216/)归档六档 M2T 阈值在八个测试集上的 240 格质量、ShareGPT 九档 BS 的 54 点吞吐，以及各测试集组合和容忍度下的质量平台判定。论文主图的质量轴取 Minerva-Algebra、MBPP+、IFEval 三集等权，这是看到数据后为让高阈值一侧更平而选的子集；该口径下相对 0.95 的损失不超过 1 个百分点的平台覆盖 0.80–0.95，八集等权同一容忍度下也覆盖 0.80–0.95，三个任务族各自不超过 1 个百分点时覆盖 0.85–0.95；0.85 的八集损失为 +0.31 个百分点（95% 区间 -0.12 到 +0.74）。
 
 [2026-12-13 LLaDA 2.0-mini 运行时提速](release/llada20_runtime_speed_20261213/)归档三套负载的 27 项吞吐、与 FOCUS 的全局吞吐对照、阶段计时和可选优化配置。LongBench BS64/128/256 的同卡、同 0% 余量配对，全局吞吐分别提高 17.6%、24.7%、35.0%。

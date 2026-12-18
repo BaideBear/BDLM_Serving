@@ -1,5 +1,11 @@
 # TP2 serving experiments: SDAR-30B-A3B and LLaDA 2.1
 
+> Historical note: the archived LLaDA 2.1 Mixed-Q runs below actually record
+> `time_headroom=1.1` (10%). The launcher exported 0%, but `llada.py` then
+> hard-coded 1.10. The SDAR-30B rows are 0%, and the native SGLang baselines
+> are unaffected. The superseding 0%-headroom and optimized TP2 matrix is in
+> [`release/tp2_20261217/`](../tp2_20261217/).
+
 This release records the complete TP2 ShareGPT speed sweep on n164 physical GPUs 0 and 4
 (NVLink pair). It compares the Mixed-Q runner with native SGLang for both models at
 BS `1, 2, 4, 8, 16, 32, 64, 128, 256`.
@@ -50,7 +56,10 @@ cluster under `/data1/project_data/gx-erqw-20261123/models/SDAR-30B-A3B-Chat-b32
 - Each cell used one warmup and three timed repetitions, for 21,720 raw iterations.
 - The TP2 run retains the validated paired MoE config. No TP1 closing table is applied;
   closing waves are priced from the ordinary TP2 phases.
-- Mixed-Q uses decode threshold 0.85, T2T threshold 0.50, 0% time headroom, and the
+- Mixed-Q used decode threshold 0.85 and T2T threshold 0.50. The archived
+  LLaDA 2.1 summaries record 10% time headroom (`time_headroom=1.1`) despite
+  the launcher's 0% instruction; these historical rows are superseded by the
+  0% matrix in `release/tp2_20261217/`. Mixed-Q also used the
   registered TP2 queue warmups. Native SGLang uses JointThreshold B32 with threshold
   0.5 and edit threshold 0.
 

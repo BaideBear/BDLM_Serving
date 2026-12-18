@@ -3,7 +3,7 @@
 
     collect.py RESULTS_ROOT OUT.csv
 
-Each result directory is named  <model>-<arm>-bs<batch>  (model: sdar8b/sdar30b/llada21,
+Each result directory is named  <model>-<arm>-bs<batch>  (model: sdar8b/sdar30b/llada20/llada21,
 arm: mixedq/native) and holds the run's exit file  <dir>.exit  (0 = complete).
 """
 from __future__ import annotations
@@ -16,7 +16,8 @@ import sys
 
 FIELDS = ("model", "arm", "batch", "requests", "warmup_requested", "wall_seconds", "delivered_tokens",
           "global_tps", "decode_cuda_seconds", "decode_cuda_tps", "tpf", "decode_forwards", "decode_q",
-          "decode_m2t", "mean_q_per_forward", "ranks_agree", "host", "device_uuids", "source")
+          "decode_m2t", "mean_q_per_forward", "time_headroom_pct", "ranks_agree", "host",
+          "device_uuids", "source")
 
 
 def _receipt(root: Path) -> dict:
@@ -52,6 +53,7 @@ def sdar_mixedq(root: Path) -> dict:
                 global_tps=delivered / wall, decode_cuda_seconds=cuda, decode_cuda_tps=delivered / cuda,
                 tpf=m["tpf"], decode_forwards=m["decoder_forwards"], decode_q=m["decoder_q"],
                 decode_m2t=m["decoder_m2t"], mean_q_per_forward=m["decoder_q"] / m["decoder_forwards"],
+                time_headroom_pct=r.get("headroom_percent"),
                 ranks_agree=r.get("tensor_parallel", {}).get("ranks_agree"),
                 device_uuids=",".join(u[4:12] for u in r["tensor_parallel"]["devices"]),
                 source=str(Path(r["outputs_path"]).parent if "outputs_path" in r else root / "sdar-gsm"))
@@ -73,6 +75,7 @@ def sdar_native(root: Path) -> dict:
                 decode_forwards=timing["decode_forwards"], decode_q=timing["decode_q"],
                 decode_m2t=m["decoder_m2t"],
                 mean_q_per_forward=timing["decode_q"] / timing["decode_forwards"] if timing["decode_forwards"] else None,
+                time_headroom_pct=None,
                 ranks_agree=True, device_uuids=",".join(u[4:12] for u in r.get("gpu_uuids", [])),
                 source=str(root / "sdar-gsm"))
 
@@ -105,6 +108,7 @@ def llada_mixedq(root: Path) -> dict:
                 global_tps=delivered / wall, decode_cuda_seconds=cuda, decode_cuda_tps=delivered / cuda,
                 tpf=s["tpf"], decode_forwards=s["decoder_F"], decode_q=s["actual_Q"], decode_m2t=s["M2T"],
                 mean_q_per_forward=s["actual_Q"] / s["decoder_F"],
+                time_headroom_pct=(float(s["time_headroom"]) - 1.0) * 100.0,
                 ranks_agree=agreement.get("ranks_agree"),
                 device_uuids=",".join(u[4:12] for u in agreement.get("devices", [])),
                 source=str(found[0]))
@@ -124,13 +128,14 @@ def llada_native(root: Path) -> dict:
                 decode_cuda_tps=delivered / cuda if cuda else None, tpf=None,
                 decode_forwards=timing.get("measurement", {}).get("decode_forwards"),
                 decode_q=timing.get("measurement", {}).get("decode_q"), decode_m2t=None,
-                mean_q_per_forward=None, ranks_agree=True,
+                mean_q_per_forward=None, time_headroom_pct=None, ranks_agree=True,
                 device_uuids=",".join(u[4:12] for u in receipt.get("gpu_uuids", [])),
                 source=str(root / "native-gsm"))
 
 
 READERS = {("sdar8b", "mixedq"): sdar_mixedq, ("sdar8b", "native"): sdar_native,
            ("sdar30b", "mixedq"): sdar_mixedq, ("sdar30b", "native"): sdar_native,
+           ("llada20", "mixedq"): llada_mixedq, ("llada20", "native"): llada_native,
            ("llada21", "mixedq"): llada_mixedq, ("llada21", "native"): llada_native}
 
 
@@ -141,7 +146,7 @@ def main():
         if exit_file.read_text().strip() != "0":
             continue
         name = exit_file.name[:-5]
-        match = re.fullmatch(r"(sdar8b|sdar30b|llada21)-(mixedq|native)-bs(\d+)", name)
+        match = re.fullmatch(r"(sdar8b|sdar30b|llada20|llada21)-(mixedq|native)-bs(\d+)", name)
         if match is None:
             continue
         model, arm, batch = match.group(1), match.group(2), int(match.group(3))

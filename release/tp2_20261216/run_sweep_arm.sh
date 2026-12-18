@@ -3,14 +3,14 @@
 #
 #   run_sweep_arm.sh MODEL ARM RESULTS_DIR
 #
-# MODEL is sdar30b or llada21; ARM is mixedq or native.  FAILED runs without a
+# MODEL is sdar30b, llada20, or llada21; ARM is mixedq or native.  FAILED runs without a
 # zero .exit marker block restart; completed batches are skipped on resume.
 set -euo pipefail
 model=${1:?model}
 arm=${2:?arm}
 results=${3:?absolute fresh-or-resumable results directory}
 [[ "$results" == /* ]]
-[[ "$model" =~ ^(sdar30b|llada21)$ && "$arm" =~ ^(mixedq|native)$ ]]
+[[ "$model" =~ ^(sdar30b|llada20|llada21)$ && "$arm" =~ ^(mixedq|native)$ ]]
 code=$(cd "$(dirname "$0")/../.." && pwd)
 runtime=/data1/project_data/gx-erqw-20261123/runtime/mixedq-srt-1201
 holder=/data1/project_data/gx-megrez-20261122/dbo-v0112/venv/bin/python

@@ -2,7 +2,7 @@
 # One TP2 configuration on the n164 NVLink pair (physical GPUs 0 and 4).
 #
 #   run_tp2.sh MODEL ARM BATCH OUTDIR
-#     MODEL  sdar8b | sdar30b | llada21
+#     MODEL  sdar8b | sdar30b | llada20 | llada21
 #     ARM    mixedq | native
 #
 # Both holders are released and restored by one transaction (experiments/sdar-serving/tp2_handoff.py),
@@ -18,7 +18,7 @@ model=${1:?model} arm=${2:?arm} batch=${3:?batch} out=${4:?fresh absolute output
 code=$(cd "$(dirname "$0")/../.." && pwd)
 cluster=/data1/project_data/gx-erqw-20261123
 runtime=$cluster/runtime/mixedq-srt-1201
-checkout=$runtime/sglang-llada-prefill-kv-1204-v1
+checkout=${TP2_SGLANG_CHECKOUT:-$runtime/sglang-llada-prefill-kv-1204-v1}
 deps=$runtime/deps-1216/site-packages
 deps_path="$deps:$deps/nvidia_cutlass_dsl/python_packages"
 native=$runtime/sglang-upstream-native-059-v1
@@ -31,6 +31,15 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false CUDA
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 export PYTORCH_ALLOC_CONF=expandable_segments:True
 export SGLANG_FLASHINFER_WORKSPACE_SIZE="${TP2_WORKSPACE:-2147483648}"
+# Piecewise MLP graphs win when the dynamic Q rows are small.  At BS64 and
+# above the padded graph buckets are compute-bound and regress throughput, so
+# the registered main sweep enables them only through BS8 for the MoE models.
+# The dense SDAR-8B profile measured no gain and remains eager.
+if (( batch <= 8 )) && [[ "$model" != sdar8b ]]; then
+    export SCHEDULER_MIXEDQ_MLP_GRAPH_MAX_Q="${SCHEDULER_MIXEDQ_MLP_GRAPH_MAX_Q:-256}"
+else
+    export SCHEDULER_MIXEDQ_MLP_GRAPH_MAX_Q="${SCHEDULER_MIXEDQ_MLP_GRAPH_MAX_Q:-0}"
+fi
 timeout_s=${TP2_TIMEOUT:-14400}
 cd "$code"
 sha256sum --check --quiet compiled-cpu/checksums.sha256
@@ -45,6 +54,7 @@ uuid0=${MIXEDQ_TP_DEVICES%%,*}
 case "$model" in
     sdar8b) checkpoint=$cluster/models/SDAR-8B-Chat-b32 ;;
     sdar30b) checkpoint=$cluster/models/SDAR-30B-A3B-Chat-b32 ;;
+    llada20) checkpoint=${LLADA_CHECKPOINT:-/data0/gx/models/LLaDA2.0-mini} ;;
     llada21) checkpoint=${LLADA_CHECKPOINT:-/data1/model/LLaDA2.1-mini} ;;
     *) exit 2 ;;
 esac
@@ -62,7 +72,9 @@ else
 fi
 # LLaDA Mixed-Q reads the measured count from its own entry; the SDAR and native LLaDA
 # queues take it from MIXEDQ_MEASUREMENT_COUNT below BS16.
-if (( batch < 16 )); then export MIXEDQ_MEASUREMENT_COUNT=$measured; elif [[ "${TP2_SMOKE:-0}" == 1 && $model == sdar* ]]; then
+if (( batch < 16 )) || [[ "${TP2_SMOKE:-0}" == 1 && $model == sdar* ]]; then
+    export MIXEDQ_MEASUREMENT_COUNT=$measured
+elif [[ "${TP2_SMOKE:-0}" == 1 ]]; then
     export MIXEDQ_MEASUREMENT_COUNT=$measured
 fi
 
@@ -112,9 +124,10 @@ case "$model:$arm" in
               --warmup-count "$warmup_native" --gpu-memory-gb 80
               --mem-fraction-static "${TP2_MEM_FRACTION:-0.80}" --paired-fifo-kv-pool)
         ;;
-    llada21:mixedq)
+    llada21:mixedq|llada20:mixedq)
         export PYTHONPATH="$code:$checkout/python:$deps_path"
         export MIXEDQ_TP_SIZE=2
+        export MIXEDQ_WARMUP_COUNT=$warmup_mixedq
         # The closing table was measured on TP1 and has no TP2 counterpart.
         # The paired MoE config is retained by default, as in the passed BS64 smoke.
         export LLADA_TP2_SKIP_MOE_CONFIG="${LLADA_TP2_SKIP_MOE_CONFIG:-0}"
@@ -122,10 +135,16 @@ case "$model:$arm" in
         # Main-table LLaDA 2.1: decode 0.85 / T2T 0.50, 0% time margin, soft Q cap off.
         export LLADA_MIXEDQ_MASK_THRESHOLD="${LLADA_THRESHOLD:-0.85}" BDLM_2B_HEAD_MASK_GATE="${LLADA_HEAD_GATE:-0}"
         export BDLM_ABLATION_HEADROOM_PERCENT=0 LLADA_EXPERIMENT_DISABLE_SOFT_Q_CAP=1 SCHEDULER_RECORD_Q64_COUNTS=1
+        export SCHEDULER_PRICE_TIME_HEADROOM=1.00
+        if [[ "$model" == llada20 ]]; then
+            export LLADA_PROFILE=llada20
+            export LLADA_TPF_INPUTS="${LLADA_TPF_INPUTS:-/data1/project_data/gx-erqw-20261123/runtime/mixedq-v2-1211/llada-threshold-sweep-20261212.8VvvgL/llada20/atlas180}"
+        fi
         export SCHEDULER_NATIVE_KV_LEDGER=1 SCHEDULER_SPLIT_PRIVATE_READ_PREFIX=1 SCHEDULER_BOUNDED_PREFIX_SCAN=1
         export SCHEDULER_PREFIX_ALIAS_INDEX=1 SCHEDULER_TYPED_KV_PREFIX=1 SCHEDULER_NATIVE_PAID_SPAN=1
         export SCHEDULER_SET_ACTIVE_VISIBILITY=1 SCHEDULER_PARTITIONED_PAID_KEYS=1
-        export SCHEDULER_HOST_SCORE_ONLY_SETTLEMENT=1 SCHEDULER_PACKED_DECODER_READBACK=1 SCHEDULER_HOST_FA2_METADATA=1
+        export SCHEDULER_HOST_SCORE_ONLY_SETTLEMENT=1 SCHEDULER_PACKED_DECODER_READBACK=1
+        export SCHEDULER_HOST_FA2_METADATA="${SCHEDULER_HOST_FA2_METADATA:-1}"
         export BACKEND_TIMEOUT=14400
         export SCHEDULER_NATIVE_PRICE_LIB="$code/compiled-cpu/libmixedq_price.so"
         export SCHEDULER_QUOTE_EXTENSION="$code/compiled-cpu/_mixedq_quote_state.so"
@@ -133,8 +152,12 @@ case "$model:$arm" in
         args=(-u -m release.quality_recovery_20261211.llada --manifest "$manifest" --checkpoint "$checkpoint"
               --sglang-checkout "$checkout" --output "$out/fifo" --gpu "$uuid0" --batch "$batch"
               --price-library "$SCHEDULER_NATIVE_PRICE_LIB" --quote-extension "$SCHEDULER_QUOTE_EXTENSION")
+        if [[ -n "${LLADA_PROFILE:-}" ]]; then
+            : "${LLADA_TPF_INPUTS:?LLADA_TPF_INPUTS is required with LLADA_PROFILE}"
+            args+=(--llada-profile "$LLADA_PROFILE" --tpf-inputs "$LLADA_TPF_INPUTS")
+        fi
         ;;
-    llada21:native)
+    llada21:native|llada20:native)
         export PYTHONPATH="$code:$native/site:$native/site/nvidia_cutlass_dsl/dsl_packages:$deps_path"
         export LLADA_GSM_REQUIRE_PHASE_GATE=1
         # The LLaDA native queue warms up with max(256, 2*BS) requests; the main table used
@@ -159,6 +182,42 @@ else
         "$holder" -B -u -m experiments.sdar-serving.tp2_handoff \
         --python "$child" --run-dir "$out/holder" --timeout "$timeout_s" --execute -- "${args[@]}" \
         >"$out.launch.log" 2>&1 || rc=$?
+fi
+if [[ "$rc" -eq 0 && "$arm" == mixedq ]]; then
+    "$runtime/venv/bin/python" - "$out" "$model" <<'PY' >> "$out.launch.log" 2>&1
+import json
+from pathlib import Path
+import sys
+
+out = Path(sys.argv[1])
+model = sys.argv[2]
+if model.startswith("sdar"):
+    receipt = json.loads((out / "sdar-gsm" / "receipt.json").read_text())
+    if receipt.get("headroom_percent") != 0:
+        raise SystemExit(f"SDAR time headroom is {receipt.get('headroom_percent')!r}, expected 0")
+else:
+    summaries = sorted((out / "fifo").rglob("summary.json"))
+    if not summaries:
+        raise SystemExit("LLaDA Mixed-Q run produced no summary.json")
+    checked = 0
+    for path in summaries:
+        summary_payload = json.loads(path.read_text())
+        if "time_headroom" not in summary_payload:
+            continue
+        checked += 1
+        headroom = summary_payload["time_headroom"]
+        if headroom != 1.0:
+            raise SystemExit(
+                f"LLaDA time headroom is {headroom!r} in {path}, expected 1.0 (0%)"
+            )
+    if checked == 0:
+        raise SystemExit("LLaDA Mixed-Q summaries lack time_headroom")
+PY
+    audit_rc=$?
+    if [[ "$audit_rc" -ne 0 ]]; then
+        echo "$(date -Is) zero-headroom audit failed" >> "$out.launch.log"
+        rc=$audit_rc
+    fi
 fi
 printf '%s\n' "$rc" >"$out.exit"
 printf '%s END   tp2 %s %s BS%s rc=%s\n' "$(date -Is)" "$model" "$arm" "$batch" "$rc"
