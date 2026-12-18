@@ -7,8 +7,8 @@ This release records the TP2 speed matrix for `n164` physical GPUs 0 and 4
 
 - Workloads: ShareGPT-1024, LongBench-1024, WildChat-1024.
 - Models: SDAR-30B-A3B and LLaDA 2.1-mini. LLaDA 2.0-mini is intentionally
-  excluded from TP2 and its historical TP1 speed/SLO suite is archived
-  separately.
+  excluded from TP2; its historical single-card results remain part of the
+  frozen TP1 main matrix.
 - Methods: optimized Mixed-Q and unmodified upstream SGLang 0.5.9 native.
 - Batch sizes: `1, 2, 4, 8, 16, 32, 64, 128, 256`.
 - Metrics: global and rank-0 decode CUDA throughput, delivered tokens per

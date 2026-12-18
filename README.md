@@ -1,10 +1,10 @@
 # BDLM Serving
 
-本次归档覆盖 LLaDA 2.1-mini 与 SDAR-8B-Chat-b32 的 Mixed-Q 质量恢复、默认运行配置和三套服务吞吐矩阵。基础服务测试在单张 H800 PCIe 上运行，新增 TP2 测速在 n164 的两张 NVLink H800 上运行。下载 HTML 后可离线阅读。
+本次归档覆盖 LLaDA 2.1-mini 与 SDAR-8B-Chat-b32 的 Mixed-Q 质量恢复、默认运行配置和三套服务吞吐矩阵。基础服务测试在单张 H800 PCIe 上运行，本轮新增结果仅归档 n164 两张 NVLink H800 上的 TP2 测速。下载 HTML 后可离线阅读。
 
 [HTML 报告](docs/quality-recovery-20261211.html) · [数据与运行身份](release/quality_recovery_20261211/) · [完整发布入口](release/README.md) · [研究交接](docs/research-handoff.md)
 
-[TP2 优化与测速](release/tp2_20261217/)覆盖 SDAR-30B-A3B、LLaDA 2.1-mini 以及三套负载的原生 SGLang 对照，完整 108 点通过审计。[单卡吞吐与 SLO 复测](release/tp1_retest_20261218/)覆盖 LLaDA 2.0-mini 和 2.1-mini 的 54 个固定吞吐点与 60 个 SLO 窗口。两类 Mixed-Q 测试均使用 0% 时间余量；SLO 使用专门的 `slo-pd-burst` 路径与 128 并发准入水位。
+[TP2 优化与测速](release/tp2_20261217/)覆盖 SDAR-30B-A3B、LLaDA 2.1-mini 以及三套负载的原生 SGLang 对照，完整 108 点通过审计。所有 TP2 Mixed-Q 测点均使用 0% 时间余量。
 
 [2026-12-16 LLaDA 2.1-mini 阈值平台](release/llada21_threshold_plateau_20261216/)归档六档 M2T 阈值在八个测试集上的 240 格质量、ShareGPT 九档 BS 的 54 点吞吐，以及各测试集组合和容忍度下的质量平台判定。论文主图的质量轴取 Minerva-Algebra、MBPP+、IFEval 三集等权，这是看到数据后为让高阈值一侧更平而选的子集；该口径下相对 0.95 的损失不超过 1 个百分点的平台覆盖 0.80–0.95，八集等权同一容忍度下也覆盖 0.80–0.95，三个任务族各自不超过 1 个百分点时覆盖 0.85–0.95；0.85 的八集损失为 +0.31 个百分点（95% 区间 -0.12 到 +0.74）。
 
