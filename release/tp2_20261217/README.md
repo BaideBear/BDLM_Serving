@@ -113,6 +113,24 @@ slower than native, while LongBench’s Mixed-Q global throughput still wins
 through lower host overhead. The ShareGPT tables below give the batched
 trajectory; `artifacts/results.html` contains all three workloads.
 
+## Residual low-batch gap and rejected fusion
+
+At SDAR-30B BS1, Mixed-Q forwards are still about 17.0–17.6 ms of decode CUDA
+time versus 11.4–11.7 ms for native SGLang. The remaining gap is in the
+forward execution path: Mixed-Q has a piecewise MLP graph while dynamic
+attention and inter-layer communication stay eager, whereas native SGLang
+replays its full diffusion graph.
+
+A short TP2 ShareGPT BS1 smoke A/B tested FlashInfer
+`enable_flashinfer_allreduce_fusion` (FlashInfer workspace creation succeeded).
+With the same four measured requests and one warmup request, the control and
+fusion arms measured 10.762 / 10.609 s wall time, 10.070 / 9.957 s forward
+CUDA, 587 / 553 decode forwards and 17,176 / 16,011 query rows. Per-forward
+CUDA time was 17.15 / 18.00 ms. Three of the four output token sequences
+changed; their first differences occurred at tokens 30, 53 and 186. The experiment
+is rejected and the default stays off. No result is selected from this smoke
+test; the published 108-row matrix is the frozen concurrent sweep above.
+
 ## ShareGPT results
 
 All Mixed-Q points record `time_headroom_pct=0` (LLaDA internal
