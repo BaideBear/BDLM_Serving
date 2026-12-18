@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -72,6 +73,8 @@ def main():
     parser.add_argument("--batch", type=int, choices=BATCHES, required=True)
     parser.add_argument("--price-library", type=Path)
     parser.add_argument("--quote-extension", type=Path)
+    parser.add_argument("--llada-profile", choices=("llada20", "llada21"), default="llada21")
+    parser.add_argument("--tpf-inputs", type=Path, help="LLaDA 2.0 TPF index, export and gain table")
     parser.add_argument("--fixed-arm", choices=("q4", "q8", "q16", "q32", "q32-2b"))
     parser.add_argument("--head-mask-gate", default="0", help="maximum head MASKs or off")
     args = parser.parse_args()
@@ -92,11 +95,25 @@ def main():
     if target_override is not None and (args.fixed_arm or not target_override.isascii()
                                        or not target_override.isdecimal() or int(target_override) < 1):
         parser.error("LLADA_EXPERIMENT_SOFT_Q_TARGET requires a positive dynamic budget")
+    if args.llada_profile == "llada20":
+        if args.tpf_inputs is None or args.head_mask_gate != "0" or target_override is not None:
+            parser.error("LLaDA 2.0 requires a TPF atlas, h=0 and the uncapped soft Q profile")
+        os.environ.update(
+            LLADA_MIXEDQ_MASK_THRESHOLD=".95",
+            LLADA_MIXEDQ_EDIT_THRESHOLD="1",
+            LLADA_EXPERIMENT_DISABLE_SOFT_Q_CAP="1",
+            SCHEDULER_DISABLE_SOFT_ROW_CAP="1",
+        )
     soft_query_target = target_override if target_override is not None else "2320"
 
+    ablation_margin = os.environ.get("BDLM_ABLATION_HEADROOM_PERCENT", "0")
+    if ablation_margin not in {"0", "5", "10", "20"}:
+        parser.error("invalid time margin for the registered ablation")
     os.environ.update(
         CUDA_VISIBLE_DEVICES=args.gpu,
-        SCHEDULER_PRICE_TIME_HEADROOM="1.10",
+        SCHEDULER_PRICE_TIME_HEADROOM=(
+            f"{1.0 + int(ablation_margin) / 100:.2f}"
+        ),
     )
     if group is not None:
         os.environ["CUDA_VISIBLE_DEVICES"] = group.visible_device
@@ -136,17 +153,37 @@ def main():
     special = frozenset(tokenizer.all_special_ids) | {156892, 156895}
     batch = args.batch
     captured = {}
+    atlas_root = args.tpf_inputs if args.llada_profile == "llada20" else INPUTS / "atlas180"
+    atlas_index = (
+        sha256((atlas_root / "index.json").read_bytes()).hexdigest()
+        if args.llada_profile == "llada20"
+        else ATLAS_INDEX
+    )
 
     if args.fixed_arm:
         count, warmup = measurement_count(len(samples), batch), 0
-        atlas, timedb = INPUTS / "response-llada21.json", TIMEDB / "per-batch-200/llada21/timedb.json"
+        atlas = (
+            atlas_root / f"response-{args.llada_profile}-180.json"
+            if args.llada_profile == "llada20"
+            else INPUTS / "response-llada21.json"
+        )
+        timedb = TIMEDB / "per-batch-200/llada21/timedb.json"
         seed, cohort = 20261203, "frozen90"
     else:
-        count = measurement_count(len(samples), batch) if quality_speed else (256 if batch < 16 else 1024)
+        smoke_count = os.environ.get("MIXEDQ_MEASUREMENT_COUNT")
+        if smoke_count is not None:
+            count = int(smoke_count)
+        else:
+            count = measurement_count(len(samples), batch) if quality_speed else (
+                256 if batch < 16 else 1024
+            )
         if not quality_speed and len(samples) < count:
             parser.error(f"the throughput profile requires at least {count} samples")
-        warmup = 4 * batch if batch <= 64 else 512 if batch == 256 else 256
-        atlas = INPUTS / "atlas180/response-llada21-180.json"
+        if os.environ.get("TP2_SMOKE") == "1" and os.environ.get("MIXEDQ_WARMUP_COUNT"):
+            warmup = max(2 * batch, int(os.environ["MIXEDQ_WARMUP_COUNT"]))
+        else:
+            warmup = 4 * batch if batch <= 64 else 512 if batch == 256 else 256
+        atlas = atlas_root / f"response-{args.llada_profile}-180.json"
         # A tensor parallel run prices waves with the TimeDB sampled on that same geometry;
         # the response atlas (TPF) is unchanged by tensor parallelism.
         timedb = Path(os.environ.get("LLADA_TP2_TIMEDB", TIMEDB / "per-batch-200-step4-16/llada21/timedb.json"))
@@ -194,6 +231,8 @@ def main():
         "--checkout", str(args.sglang_checkout.resolve()),
         "--corpus", str(args.manifest.resolve()),
         "--atlas", str(atlas), "--timedb", str(timedb),
+        "--llada-profile", args.llada_profile,
+        "--atlas-index-sha256", atlas_index,
         # The closing table is a refinement for drain waves; without a TP2 closing table the
         # scheduler prices those waves on the ordinary phase of the TP2 main TimeDB.
         *([] if skip_closing and not args.fixed_arm else
@@ -208,7 +247,7 @@ def main():
     ]
     if not args.fixed_arm:
         sys.argv.extend([
-            "--atlas-index-sha256", ATLAS_INDEX, "--price-row-target", soft_query_target,
+            "--price-row-target", soft_query_target,
             *([] if skip_moe_config else
               ["--paired-decoder-moe-config", str(INPUTS / "moe.json")]),
             "--probe-other-h800",
@@ -216,11 +255,13 @@ def main():
             "--native-numeric-menus", str(args.quote_extension.resolve()),
             "--numeric-menu-columns", "--numeric-joint-menu", "--numeric-eos-menu",
             "--batched-quote", "--bracket-price",
-            "--paired-gain-table", str(INPUTS / "atlas180/gain-table-180.npz"),
+            "--paired-gain-table", str(atlas_root / "gain-table-180.npz"),
             "--paired-counted-menu", str(args.price_library.resolve()),
             "--native-budget-validator", "--packed-paid-head", "--use-read-ownership",
             "--compact-decoder-audit", "--unique-prompt-ownership", "--freeze-startup-gc",
         ])
+        if os.environ.get("LLADA_TP2_SAMPLED_LOGITS", "1") == "1":
+            sys.argv.append("--sampled-vocab-rows")
     scheduler.main()
     if group is not None:
         _LLADA_SUMMARIES["primary"] = _find_summary(args.output)

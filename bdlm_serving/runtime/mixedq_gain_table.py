@@ -37,7 +37,7 @@ class GainTable:
 
 
 def build_gain_table(atlas_path, output, *, index_sha256, model="llada21"):
-    if model not in ("llada21", "sdar"):
+    if model not in ("llada20", "llada21", "sdar"):
         raise ValueError("dense gain tables are only supported for B32 models")
     raw = atlas_path.read_bytes()
     atlas = MUDResponse(json.loads(raw), model=model, index_sha256=index_sha256)
@@ -59,6 +59,6 @@ if __name__ == "__main__":
     parser.add_argument("atlas", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--index-sha256", required=True)
-    parser.add_argument("--model", choices=("llada21", "sdar"), default="llada21")
+    parser.add_argument("--model", choices=("llada20", "llada21", "sdar"), default="llada21")
     args = parser.parse_args()
     build_gain_table(args.atlas, args.out, index_sha256=args.index_sha256, model=args.model)

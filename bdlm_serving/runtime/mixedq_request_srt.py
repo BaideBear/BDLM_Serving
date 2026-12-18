@@ -15,6 +15,7 @@ from time import perf_counter_ns, thread_time_ns
 import torch
 
 from .mixedq_budget_input import align_vector, validate_ordered_vector
+from .mixedq_mlp_graph import decoder_graph_scope
 from .mixedq_plan import (
     CommittedPrefix, CommittedRequestReceipt, MixedQReceipt, RequestReceipt, ResidentSlot,
     SetwiseJointReadPrefixReceipt, SetwiseJointReadReceipt, SetwiseReadPrefixReceipt,
@@ -452,8 +453,10 @@ class _Driver:
         if reuse_slot_entries and not (frozen and direct_transport and reuse_read_prefix):
             raise ValueError("KV descriptor reuse requires private direct decoder receipts")
         self.reuse_slot_entries = reuse_slot_entries
-        if use_sampled_logits and not (frozen and direct_transport and batch_frozen_sampling):
-            raise ValueError("sampled logits require the frozen direct decoder and batched sampling")
+        if use_sampled_logits and not (
+            frozen and (batch_frozen_sampling or external_decoder_readback)
+        ):
+            raise ValueError("sampled logits require the frozen decoder and batched sampling")
         self.use_sampled_logits = use_sampled_logits
         if use_private_layout and not (frozen and direct_transport and reuse_read_prefix
                                        and backend == "flashinfer_fa2"):
@@ -785,6 +788,7 @@ class _Driver:
         plan = None
         layout = deferred_bound = None
         compact_rows = None
+        async_prelaunch = False
         all_jobs = [*jobs, *prompt_jobs] if prompt_jobs else jobs
         kv_only = selected is None and self.prefill_kv_only
         # A prompt-only wave on the vocabulary path discards its logits after the
@@ -891,6 +895,8 @@ class _Driver:
             bind_options = {"reuse_read_ownership": True} if self.reuse_read_ownership else {}
             if self.compact_prefix_fa2:
                 bind_options["compact_prefix_fa2"] = True
+            if getattr(self, "decoder_fa2_workspace", None) is not None:
+                bind_options["host_fa2_metadata"] = False
             descriptor = batch_owner.prepare_for_bdlm_mixedq(
                 receipt, tokens, bind=partial(self.bind, backend=self.backend, **self.attention_kwargs, **bind_options))
             descriptor.batch_field_checks = self.batch_transport_checks
@@ -990,19 +996,28 @@ class _Driver:
                                                          attention_read_rows=bound.read_ownership.slots.numel())
                         if self.device_prefix_cache is not None:
                             self.decoder_plan_profile.update(bound.read_ownership.prefix_stats)
-                if self.use_sampled_logits:
-                    from .mixedq_llada_v1 import sampled_decoder_rows
-
-                    rows = sampled_decoder_rows([call for _, call, _ in selected], plan.request_qo_indptr)
-                    if 0 < len(rows) < plan.flat_size:
-                        compact_rows = len(rows)
-                        batch.bdlm_mixedq.sampled_logit_rows = (
-                            torch.tensor(rows, dtype=torch.long, device="cpu").to(
-                                batch.input_ids.device, non_blocking=True) if async_prelaunch
-                            else torch.tensor(rows, dtype=torch.long, device=batch.input_ids.device))
             if bind_clock is not None:
                 bind_clock.mark("sample_row_metadata")
                 timing.decoder_bind_split = bind_clock.data
+        if selected is not None and self.use_sampled_logits:
+            from .mixedq_llada_v1 import sampled_decoder_rows
+
+            rows = sampled_decoder_rows(
+                [call for _, call, _ in selected], plan.request_qo_indptr
+            )
+            if 0 < len(rows) <= plan.flat_size:
+                compact_rows = len(rows)
+                batch.bdlm_mixedq.sampled_logit_rows = (
+                    torch.tensor(
+                        rows, dtype=torch.long, device="cpu"
+                    ).to(
+                        batch.input_ids.device, non_blocking=True
+                    )
+                    if async_prelaunch
+                    else torch.tensor(
+                        rows, dtype=torch.long, device=batch.input_ids.device
+                    )
+                )
         if timing:
             timing.mark("worker_and_bind")
         if prompt_trace is not None:
@@ -1040,7 +1055,12 @@ class _Driver:
             model_forward = self.prefill_forward
         if prompt_trace is not None:
             model_forward = partial(prompt_trace.call, model_forward)
-        with host_nvtx("prompt_model" if kv_only else "decoder_model" if selected is not None else "model"):
+        graph_active = (
+            selected is not None
+            and getattr(self.runner, "_bdlm_mixedq_mlp_graph", None) is not None
+        )
+        with host_nvtx("prompt_model" if kv_only else "decoder_model" if selected is not None else "model"), \
+                decoder_graph_scope(graph_active):
             if prompt_last_logits:
                 batch.bdlm_prefill_last_logits = True
             if timing:
@@ -1069,29 +1089,59 @@ class _Driver:
         else:
             if outputs.next_token_logits is not None:
                 raise RuntimeError("Expected one eager DLLM forward with full logits")
-            logits = outputs.full_logits
+            distributed_scores = getattr(outputs, "bdlm_token_scores", None)
             expected_rows = (len(jobs) if prompt_last_logits
                              else compact_rows if compact_rows is not None
                              else plan.flat_size if prompt_jobs else batch.extend_num_tokens)
-            hidden_extrema = batch.bdlm_mixedq.decoder_hidden_extrema if compact_rows is not None else ()
-            if (not isinstance(logits, torch.Tensor)
-                    or logits.shape != (expected_rows, self.vocab)
-                    or logits.device != slots.device):
-                raise RuntimeError(
-                    "prompt prefill must return one vocabulary row per request; the SGLang "
-                    "checkout lacks integrations/sglang/0009-bdlm-prefill-last-logits.patch"
-                    if prompt_last_logits
-                    else "Expected finite vocabulary logits for every requested row")
-            finite_flag = _finite_logits_flag(logits,
-                                             reduce_extrema=selected is not None and self.reduce_logit_extrema,
-                                             hidden_extrema=hidden_extrema)
-            if defer_decoder_check:
-                self._decoder_finite_flag = finite_flag
-            elif not finite_flag.item():
-                raise RuntimeError("Expected finite vocabulary logits for every requested row")
-            if selected is not None:
-                self.decoder_compact_logits = compact_rows is not None
+            if distributed_scores is not None:
+                from .tp_logits import SampledTokenScores
+
+                logits = distributed_scores
+                if (
+                    selected is None
+                    or outputs.full_logits is not None
+                    or not isinstance(logits, SampledTokenScores)
+                    or logits.num_rows != expected_rows
+                    or logits.vocab_size != self.vocab
+                    or logits.token_ids.device != slots.device
+                    or logits.confidence.device != slots.device
+                ):
+                    raise RuntimeError(
+                        "distributed decoder sampling returned an invalid result"
+                    )
+                if defer_decoder_check:
+                    self._decoder_finite_flag = logits.finite_flag
+                elif not logits.finite_flag.item():
+                    raise RuntimeError(
+                        "Expected finite vocabulary logits for every requested row"
+                    )
+                self.decoder_compact_logits = True
                 self.decoder_vocab_rows = expected_rows
+            else:
+                logits = outputs.full_logits
+                hidden_extrema = (
+                    getattr(batch.bdlm_mixedq, "decoder_hidden_extrema", ())
+                    if compact_rows is not None
+                    else ()
+                )
+                if (not isinstance(logits, torch.Tensor)
+                        or logits.shape != (expected_rows, self.vocab)
+                        or logits.device != slots.device):
+                    raise RuntimeError(
+                        "prompt prefill must return one vocabulary row per request; the SGLang "
+                        "checkout lacks integrations/sglang/0009-bdlm-prefill-last-logits.patch"
+                        if prompt_last_logits
+                        else "Expected finite vocabulary logits for every requested row")
+                finite_flag = _finite_logits_flag(logits,
+                                                 reduce_extrema=selected is not None and self.reduce_logit_extrema,
+                                                 hidden_extrema=hidden_extrema)
+                if defer_decoder_check:
+                    self._decoder_finite_flag = finite_flag
+                elif not finite_flag.item():
+                    raise RuntimeError("Expected finite vocabulary logits for every requested row")
+                if selected is not None:
+                    self.decoder_compact_logits = compact_rows is not None
+                    self.decoder_vocab_rows = expected_rows
         if self.audit_kv:
             if not torch.stack([torch.isfinite(t[slots]).all() for t in buffers]).all().item():
                 raise RuntimeError("A model layer did not write every selected K/V row")
@@ -1156,6 +1206,55 @@ class _Driver:
         if not self.batch_frozen_sampling:
             return (None,) * len(calls)
         from .mixedq_llada_v1 import collect_sampled_scores
+
+        from .tp_logits import SampledTokenScores
+
+        if isinstance(logits, SampledTokenScores):
+            from .mixedq_llada_v1 import _HostScores
+
+            expected = sum(len(call.sampled) for call in calls)
+            if logits.num_rows != expected:
+                raise RuntimeError("distributed score rows differ from paid sampled rows")
+            finite_flag = self._decoder_finite_flag
+            self._decoder_finite_flag = None
+            if self.host_edit_selection:
+                count = expected
+                parts = []
+                if finite_flag is not None:
+                    parts.append(finite_flag.reshape(1).to(torch.int32))
+                parts.extend((logits.token_ids.to(torch.int32),
+                              logits.confidence.view(torch.int32)))
+                packed = torch.cat(parts).cpu()
+                offset = 0
+                if finite_flag is not None:
+                    if not packed[0]:
+                        raise RuntimeError(
+                            "Expected finite vocabulary logits for every requested row"
+                        )
+                    offset = 1
+                drafts = packed[offset:offset+count].tolist()
+                confidence = packed[offset+count:].view(torch.float32).tolist()
+                result, start = [], 0
+                for call in calls:
+                    end = start + len(call.sampled)
+                    result.append(
+                        _HostScores(drafts[start:end], confidence[start:end])
+                        if end > start else None
+                    )
+                    start = end
+                return result
+            result, start = [], 0
+            for call in calls:
+                end = start + len(call.sampled)
+                result.append(
+                    (
+                        logits.token_ids[start:end].unsqueeze(-1),
+                        logits.confidence[start:end].unsqueeze(-1),
+                    )
+                    if end > start else None
+                )
+                start = end
+            return result
 
         scores = collect_sampled_scores(logits, calls, plan.request_qo_indptr,
                                         host_edit_selection=self.host_edit_selection,

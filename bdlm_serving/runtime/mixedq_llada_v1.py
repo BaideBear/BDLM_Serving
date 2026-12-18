@@ -257,7 +257,11 @@ class _Capture:
 
 _ROWS_ONLY = object()
 # Torch compares the original scalar against a float32 confidence tensor.
-_MASK_THRESHOLD = unpack("=f", pack("=f", .85))[0]
+MASK_THRESHOLD = float(environ.get("LLADA_MIXEDQ_MASK_THRESHOLD", ".85"))
+EDIT_THRESHOLD = float(environ.get("LLADA_MIXEDQ_EDIT_THRESHOLD", ".50"))
+if not (0 <= MASK_THRESHOLD <= 1 and 0 <= EDIT_THRESHOLD <= 1):
+    raise ValueError("Mixed-Q LLaDA thresholds must be in [0, 1]")
+_MASK_THRESHOLD = unpack("=f", pack("=f", MASK_THRESHOLD))[0]
 
 
 @dataclass(frozen=True)
@@ -277,7 +281,10 @@ def _select_host_edits(sampled, old_ids, scores, mask_id):
     return {pos: token
             for i, (pos, old, token, conf) in enumerate(zip(sampled, old_ids, scores.drafts,
                                                            scores.confidence, strict=True))
-            if token != old and (i == weak or conf > (_MASK_THRESHOLD if old == mask_id else .50))}
+            if token != old and (
+                i == weak
+                or conf > (_MASK_THRESHOLD if old == mask_id else EDIT_THRESHOLD)
+            )}
 
 
 def _draft_confidence(scores):
@@ -407,7 +414,15 @@ class _Payment:
             self.spawn_fired = 5*accepted >= 4*len(observed)
         if host_scores:
             return _select_host_edits(sampled, old_ids, self.sampled_scores, mask_id)
-        return select_edits(sampled, old_ids, token.T, conf.T, mask_id)
+        return select_edits(
+            sampled,
+            old_ids,
+            token.T,
+            conf.T,
+            mask_id,
+            mask_threshold=MASK_THRESHOLD,
+            edit_threshold=EDIT_THRESHOLD,
+        )
 
 
 class _PaidEventCount:

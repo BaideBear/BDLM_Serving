@@ -157,7 +157,7 @@ def parse_args(argv=None):
     for name in ("timing", "gains", "atlas"):
         p.add_argument("--"+name+"-sha256", required=True)
     p.add_argument("--batch", type=int, choices=BATCHES, required=True)
-    p.add_argument("--headroom-percent", type=int, choices=(0, 10, 20, 30), default=10)
+    p.add_argument("--headroom-percent", type=int, choices=(0, 10, 20, 30), default=0)
     p.add_argument("--mode", choices=("check", "run"), default="check")
     p.add_argument("--device", choices=("cuda:0",), default="cuda:0")
     p.add_argument("--allow-gpu", action="store_true")

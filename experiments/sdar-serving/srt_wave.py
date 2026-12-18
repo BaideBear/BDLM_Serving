@@ -4,6 +4,7 @@ TimeDB and serving share full unpadded prompt prefill and the LLaDA row policy.
 """
 from importlib import import_module
 import atexit
+from contextlib import nullcontext
 from os import environ
 from types import SimpleNamespace
 
@@ -154,9 +155,15 @@ class ServingRequest:
 
     def settle(self, call, logits, scores=None, host_pack=None):
         if (call.request_id != self.spec.request_id or call.revision != self.version
-                or self.backend.pending is not None or logits.ndim != 2 or logits.shape[0] != len(call.rows)):
+                or self.backend.pending is not None
+                or logits is None and scores is None and bool(call.sampled)
+                or logits is not None and (logits.ndim != 2 or logits.shape[0] != len(call.rows))):
             raise RuntimeError("SDAR settlement requires this request's current, complete paid rows")
-        self.backend.pending = ((call.rows, call.inputs, call.keys, call.end), logits.unsqueeze(0), False)
+        self.backend.pending = (
+            (call.rows, call.inputs, call.keys, call.end),
+            None if logits is None else logits.unsqueeze(0),
+            False,
+        )
         event = self.controller.step(call.requested_q, scores, host_pack,
                                      (call.rows, call.sampled, call.keys, call.end))
         if self.backend.pending is not None or event["F"] != 1 or event["Q"] != len(call.rows):
@@ -175,7 +182,8 @@ class TimedRequest(ServingRequest):
 BATCH_SAMPLE = environ.get("SCHEDULER_SDAR_BATCH_SAMPLE", "1") != "0"
 
 
-def _sample_batch(selected, logits, indptr, chunk=256, *, finite_flag=None):
+def _sample_batch(selected, logits, indptr, chunk=256, *, finite_flag=None,
+                  token_scores=None):
     """One gather, one argmax+softmax stream and one host copy per wave.
 
     All sampled rows are indexed once against the wave's logits (in request
@@ -191,8 +199,12 @@ def _sample_batch(selected, logits, indptr, chunk=256, *, finite_flag=None):
     packs = [None] * len(selected)
     entries = []  # (request index, flat offset, width)
     flat = []
+    sampled_flat = []
+    sampled_base = 0
     for index, (live, call, _) in enumerate(selected):
+        width = len(call.sampled)
         if not call.sampled or not getattr(live.state.backend, "native_block_fallback", False):
+            sampled_base += width
             continue
         base = indptr[index]
         rows = call.rows
@@ -203,20 +215,41 @@ def _sample_batch(selected, logits, indptr, chunk=256, *, finite_flag=None):
             picked = [base + where[p] for p in call.sampled]
         entries.append((index, len(flat), len(picked)))
         flat.extend(picked)
+        sampled_flat.extend(range(sampled_base, sampled_base + width))
+        sampled_base += width
     if not flat:
         if finite_flag is not None and not finite_flag.item():
             raise RuntimeError("Expected finite vocabulary logits for every requested row")
         return scores, packs
-    device = logits.device
-    index_rows = torch.tensor(flat, device=device, dtype=torch.long)
-    all_ids = torch.empty(len(flat), device=device, dtype=torch.long)
-    all_conf = torch.empty(len(flat), device=device, dtype=logits.dtype)
-    for start in range(0, len(flat), chunk):
-        piece = logits.index_select(0, index_rows[start:start+chunk])
-        ids = piece.argmax(dim=-1)
-        conf = piece.softmax(dim=-1).gather(-1, ids.unsqueeze(-1)).squeeze(-1)
-        all_ids[start:start+chunk] = ids
-        all_conf[start:start+chunk] = conf
+    if token_scores is not None:
+        if token_scores.num_rows != sampled_base:
+            raise RuntimeError(
+                "distributed token scores changed the paid sampled row count"
+            )
+        device = token_scores.token_ids.device
+        if sampled_flat == list(range(len(flat))):
+            all_ids = token_scores.token_ids[:len(flat)]
+            all_conf = token_scores.confidence[:len(flat)]
+        else:
+            indices = torch.tensor(sampled_flat, device=device, dtype=torch.long)
+            all_ids = token_scores.token_ids.index_select(0, indices)
+            all_conf = token_scores.confidence.index_select(0, indices)
+    else:
+        device = logits.device
+        compact_logits = logits.shape[0] == sampled_base
+        index_rows = torch.tensor(
+            sampled_flat if compact_logits else flat,
+            device=device,
+            dtype=torch.long,
+        )
+        all_ids = torch.empty(len(flat), device=device, dtype=torch.long)
+        all_conf = torch.empty(len(flat), device=device, dtype=logits.dtype)
+        for start in range(0, len(flat), chunk):
+            piece = logits.index_select(0, index_rows[start:start+chunk])
+            ids = piece.argmax(dim=-1)
+            conf = piece.softmax(dim=-1).gather(-1, ids.unsqueeze(-1)).squeeze(-1)
+            all_ids[start:start+chunk] = ids
+            all_conf[start:start+chunk] = conf
     for index, off, width in entries:
         scores[index] = (all_ids[off:off+width].unsqueeze(0),
                          all_conf[off:off+width].unsqueeze(0))
@@ -411,20 +444,27 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     _TRACE_STATE["seen"] += 1
     trace_now = (_TRACE_SPEC is not None and not _TRACE_STATE["done"]
                  and _TRACE_STATE["seen"] == int(_TRACE_SPEC.split(":")[0]))
+
+    def forward():
+        workspace = getattr(driver, "decoder_fa2_workspace", None)
+        context = workspace.wave() if workspace is not None else nullcontext()
+        with context:
+            return driver.forward(jobs, selected=selected, **forward_options)
+
     if trace_now:
         import torch
         from torch.profiler import ProfilerActivity
         _parts = _TRACE_SPEC.split(":")
         with torch.profiler.profile(activities=[ProfilerActivity.CUDA],
                                     record_shapes=True) as prof:
-            logits, plan = driver.forward(jobs, selected=selected, **forward_options)
+            logits, plan = forward()
         prof.export_chrome_trace(_parts[2] if len(_parts) > 2 else _parts[1])
         _TRACE_STATE["done"] = True
     elif profiling:
         import torch
         from torch.profiler import ProfilerActivity
         with torch.profiler.profile(activities=[ProfilerActivity.CUDA]) as prof:
-            logits, plan = driver.forward(jobs, selected=selected, **forward_options)
+            logits, plan = forward()
         for item in prof.key_averages():
             if item.self_device_time_total:
                 _PROFILE["rows"][item.key] = _PROFILE["rows"].get(item.key, 0.0) + item.self_device_time_total
@@ -435,7 +475,7 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
         end_ev = torch.cuda.Event(enable_timing=True)
         wall0 = perf_counter()
         start_ev.record()
-        logits, plan = driver.forward(jobs, selected=selected, **forward_options)
+        logits, plan = forward()
         end_ev.record()
         end_ev.synchronize()
         _CUDA_PROBE["waves"] += 1
@@ -445,21 +485,31 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
         import torch
         event_pair = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
         event_pair[0].record()
-        logits, plan = driver.forward(jobs, selected=selected, **forward_options)
+        logits, plan = forward()
         event_pair[1].record()
         FORWARD_EVENTS.append(event_pair)
     else:
-        logits, plan = driver.forward(jobs, selected=selected, **forward_options)
+        logits, plan = forward()
     if _WAVE_RECORDER is not None:
         _WAVE_RECORDER.mark("x_forward_return")
     indptr = tuple(plan.request_qo_indptr)
     if (driver.physical_forwards != before + 1 or len(indptr) != len(selected) + 1
-            or indptr[0] != 0 or indptr[-1] != logits.shape[0]
+            or indptr[0] != 0 or indptr[-1] != plan.flat_size
             or tuple(plan.request_order_positions) != tuple(p for _, c, _ in selected for p in c.rows)):
         raise RuntimeError("SDAR packed forward changed physical rows, order or forward count")
+    from bdlm_serving.runtime.tp_logits import SampledTokenScores
+
+    token_scores = logits if isinstance(logits, SampledTokenScores) else None
+    compact_logits = bool(getattr(driver, "decoder_compact_logits", False))
     if BATCH_SAMPLE:
         finite_flag = driver.take_decoder_finite_flag() if defer_check else None
-        scores, packs = _sample_batch(selected, logits, indptr, finite_flag=finite_flag)
+        scores, packs = _sample_batch(
+            selected,
+            None if token_scores is not None else logits,
+            indptr,
+            finite_flag=finite_flag,
+            token_scores=token_scores,
+        )
     else:
         scores, packs = [None] * len(selected), [None] * len(selected)
     if _WAVE_RECORDER is not None:
@@ -468,7 +518,12 @@ def execute(driver, offers, *, reserve=False, lives=None, quotes=None):
     for i, (live, call, _) in enumerate(selected):
         if indptr[i+1] - indptr[i] != len(call.rows):
             raise RuntimeError("SDAR packed forward changed per-request offsets")
-        events.append(live.state.settle(call, logits[indptr[i]:indptr[i+1]], scores[i], packs[i]))
+        request_logits = (
+            None
+            if token_scores is not None or compact_logits
+            else logits[indptr[i]:indptr[i+1]]
+        )
+        events.append(live.state.settle(call, request_logits, scores[i], packs[i]))
         if not FAST or driver.physical_forwards % DEBT_AUDIT_EVERY == 0:
             debt = {p for p in live.state.ctrl.initialized if live.kv_ids[p] != live.state.ids[p]}
             if debt != live.state.dirty:

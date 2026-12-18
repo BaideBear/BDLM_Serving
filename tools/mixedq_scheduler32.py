@@ -240,7 +240,7 @@ class BudgetPolicy:
         self.rows_only = rows_only
         self.bound_rows = bound_rows
         self.row_target = row_target
-        self.time_headroom = float(os.environ.get("SCHEDULER_PRICE_TIME_HEADROOM", "1.10") or 0)
+        self.time_headroom = float(os.environ.get("SCHEDULER_PRICE_TIME_HEADROOM", "1.00") or 0)
         self.row_targets = {}
         self.row_time_budgets = {}
         self.disable_soft_row_cap = (row_target is not None
@@ -1937,6 +1937,7 @@ def main():
     parser.add_argument("--atlas-index-sha256", default=ATLAS_SHA,
                         help="sha256 of the 180-question index that produced --atlas")
     parser.add_argument("--count", type=int, choices=COUNTS, required=True)
+    parser.add_argument("--llada-profile", choices=("llada20", "llada21"), default="llada21")
     parser.add_argument("--seed", type=int, default=20261203)
     parser.add_argument("--cohort", choices=("frozen90", "extension90"), default="frozen90")
     parser.add_argument("--phase-replay", type=Path,
@@ -2039,6 +2040,8 @@ def main():
                         help="test compact state and KV descriptor reuse together")
     parser.add_argument("--paired-sampled-logits", action="store_true",
                         help="compare vocabulary projection on all physical rows or sampled rows only")
+    parser.add_argument("--sampled-vocab-rows", action="store_true",
+                        help="project and sample only the rows required by the decoder")
     parser.add_argument("--paired-private-layout", action="store_true",
                         help="compare general receipts with a shared compiled frozen decoder layout")
     parser.add_argument("--paired-batch-uploads", action="store_true",
@@ -2364,9 +2367,14 @@ def main():
         parser.error("cross-card TimeDB use requires detailed replay, a controlled row sweep, or paired validation")
     args.benchmark = False
     atlas_bytes, db_bytes = args.atlas.read_bytes(), args.timedb.read_bytes()
-    atlas = MUDResponse(json.loads(atlas_bytes), model="llada21", index_sha256=args.atlas_index_sha256)
+    atlas = MUDResponse(
+        json.loads(atlas_bytes),
+        model=args.llada_profile,
+        index_sha256=args.atlas_index_sha256,
+    )
     gain_table = (GainTable(args.paired_gain_table, atlas_sha256=sha256(atlas_bytes).hexdigest(),
-                            block_size=B, offers=OFFERS) if args.paired_gain_table else None)
+                            block_size=B, offers=OFFERS, model=args.llada_profile)
+                  if args.paired_gain_table else None)
     db = TimeDB(json.loads(db_bytes))
     if args.row_cap_sweep and max(args.row_cap_sweep) >= db.config["runtime_row_limit"]:
         parser.error("sweep targets must be below the runtime physical row limit")
@@ -2427,7 +2435,10 @@ def main():
         parser.error("allocator diagnostic requires a fixed-target Host KV run with prompt allocation traces")
     allocator_probe = check_allocator_timedb(db.config, expected_db, diagnostic=allocator_ab)
     prompts, special = workload(args.corpus, args.checkpoint, args.seed, args.cohort)
-    config, _ = srt.check_checkpoint(args.checkpoint, srt.ROOT/"benchmarks/checkpoints/llada21.json")
+    config, _ = srt.check_checkpoint(
+        args.checkpoint,
+        srt.ROOT / "benchmarks/checkpoints" / f"{args.llada_profile}.json",
+    )
     props = torch.cuda.get_device_properties(0)
     if db.config["GPU"] != str(props.uuid) and (not args.probe_other_h800 or "H800" not in props.name):
         raise ValueError("this pilot uses TimeDB from the same physical H800")
@@ -2548,6 +2559,8 @@ def main():
                     raise ValueError("prefill width override requires the tuned standalone private path")
                 prefill_width = int(runtime_prefill_width)
             host_edit_selection = args.use_host_edits or host_edit_selection
+            if args.sampled_vocab_rows and not comparisons and not args.row_cap_sweep:
+                sampled_vocab_rows = True
             runtime_prefill_attention = os.environ.get("SCHEDULER_RUNTIME_PREFILL_ATTENTION")
             if runtime_prefill_attention is not None:
                 if (runtime_prefill_attention not in ("sglang_triton", "sgl_fa3", "flashinfer_fa2")
@@ -2646,7 +2659,15 @@ def main():
                 slots.clear()
             from bdlm_serving.runtime.mixedq_srt import selective_decoder_logits
 
-            projection = selective_decoder_logits(runner) if args.paired_live_prefill or sampled_vocab_rows else nullcontext()
+            projection = (
+                selective_decoder_logits(runner, sampled_rows=sampled_vocab_rows)
+                if (
+                    args.paired_live_prefill
+                    or sampled_vocab_rows
+                    or os.environ.get("SCHEDULER_MIXEDQ_FUSED_KV", "1") == "1"
+                )
+                else nullcontext()
+            )
             with observe_gc(args.profile_host) as events, projection:
                 run_options = dict(inspect_wave=mixed_probe.measure if mixed_probe is not None else None,
                                              replay_rounds=args.same_state_replay_rounds,
@@ -2725,7 +2746,7 @@ def main():
                                                  policy, request_count=args.fixed_request_count, **run_options)
                     summary.update(warmup_requests=warm_count, warmup_seconds=warm_seconds,
                                    queue_sha256=env["queue_sha256"], seed=args.seed, cohort=args.cohort,
-                                   model="llada21-mini", method="Mixed-Q",
+                                   model=f"{args.llada_profile}-mini", method="Mixed-Q",
                                    soft_row_cap_enabled=not policy.disable_soft_row_cap,
                                    time_headroom=policy.time_headroom,
                                    physical_row_limit=policy.db.config["runtime_row_limit"])
@@ -2811,6 +2832,8 @@ def main():
             if args.paired_slot_entries or args.paired_combined_plan or args.paired_sampled_logits:
                 metadata["reuse_slot_entries"] = reuse_slot_entries
             if args.paired_sampled_logits:
+                metadata["sampled_vocab_rows"] = sampled_vocab_rows
+            if args.sampled_vocab_rows:
                 metadata["sampled_vocab_rows"] = sampled_vocab_rows
             if (args.paired_private_layout or args.paired_batch_uploads or args.paired_prewrite_head
                     or args.paired_prefix_ledger or args.paired_device_ownership or args.paired_grouped_price

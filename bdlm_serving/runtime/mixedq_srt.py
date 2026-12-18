@@ -1,5 +1,6 @@
 """Bind one validated LLaDA step to a patched, eager SGLang ForwardBatch."""
 from contextlib import contextmanager, nullcontext
+import os
 
 from .mixedq_backends import GroupedAttention
 
@@ -30,7 +31,7 @@ def _pack_resolved_reads(groups):
 
 
 def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
-         reuse_read_ownership=False, compact_prefix_fa2=False):
+         reuse_read_ownership=False, compact_prefix_fa2=False, host_fa2_metadata=None):
     """Validate the physical layout once, before the first model layer runs."""
     read_indices = None
     if compact_prefix_fa2:
@@ -40,6 +41,8 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
             raise ValueError("compact read indices require the FA2 decoder")
         read_indices = torch.from_numpy(_pack_resolved_reads(plan.groups)).to(
             forward_batch.input_ids.device, non_blocking=True)
+    if host_fa2_metadata is None:
+        host_fa2_metadata = compact_prefix_fa2
     return _bind_layout(
         forward_batch, backend, hq, hkv, dim, scale,
         [r.actual_q for r in plan.requests], plan.request_order_positions,
@@ -47,7 +50,7 @@ def bind(forward_batch, plan, backend, *, hq=16, hkv=4, dim=128, scale=None,
         [(g.request_index, g.read.positions) for g in plan.groups],
         plan.flat_to_request_order, plan.request_order_to_flat,
         ownership_plan=plan if reuse_read_ownership else None,
-        host_fa2_metadata=compact_prefix_fa2, prepacked_read_indices=read_indices)
+        host_fa2_metadata=host_fa2_metadata, prepacked_read_indices=read_indices)
 
 
 def bind_private_layout(forward_batch, layout, backend, *, hq=16, hkv=4, dim=128, reuse_read_ownership=False, device_validation=False,
@@ -136,37 +139,100 @@ def bind_prompt_decode(fb, plan, prompts, *, decoder_backend, prompt_backend, hq
 
 
 @contextmanager
-def selective_decoder_logits(runner):
-    """Use the native logits module on the explicitly tagged request-order rows."""
-    def select_rows(_module, args):
-        ids, hidden, lm_head, fb, *extras = args
-        layout = fb.bdlm_mixedq
-        sampled = getattr(layout, "sampled_logit_rows", None)
-        if sampled is not None:
-            import torch
+def _mixedq_fused_kv_write():
+    """Let models use SGLang's fused RoPE+K/V write for certified Mixed-Q rows."""
+    import sys
+    import torch
 
-            if (getattr(layout, "decoder_logit_rows", None) is not None
-                    or fb.bdlm_mixedq_transport is not None or not fb.forward_mode.is_dllm_extend()
-                    or not 0 < sampled.numel() < ids.numel() == hidden.shape[0] == fb.extend_num_tokens):
-                raise RuntimeError("invalid private sampled decoder logit selection")
-            # The retained logits are checked together with the extrema of all
-            # hidden rows, including rows that only paid for KV.
-            layout.decoder_hidden_extrema = torch.aminmax(hidden)
-            return ids.index_select(0, sampled), hidden.index_select(0, sampled), lm_head, fb, *extras
-        rows = getattr(layout, "decoder_logit_rows", None)
-        if rows is None:
-            return None
-        if (not 0 < rows < ids.numel() == hidden.shape[0] == fb.extend_num_tokens
-                or fb.bdlm_mixedq_transport is not None
-                or not fb.forward_mode.is_dllm_extend()):
-            raise RuntimeError("invalid private mixed-forward logit selection")
-        return ids[:rows], hidden[:rows], lm_head, fb, *extras
+    try:
+        from sglang.srt.models import utils as model_utils
+        original = model_utils.enable_fused_set_kv_buffer
+    except (ImportError, AttributeError):
+        yield
+        return
 
-    handle = runner.model.logits_processor.register_forward_pre_hook(select_rows)
+    def enabled(forward_batch):
+        mixedq = getattr(forward_batch, "bdlm_mixedq", None)
+        if mixedq is None:
+            return original(forward_batch)
+        if not getattr(mixedq, "fused_kv_write", False):
+            return False
+        pool = forward_batch.token_to_kv_pool
+        return bool(
+            getattr(model_utils, "_is_cuda", False)
+            and getattr(pool, "dtype", None) == torch.bfloat16
+        )
+
+    previous = []
+    for module in list(sys.modules.values()):
+        if module is None or module is model_utils:
+            continue
+        try:
+            if getattr(module, "enable_fused_set_kv_buffer", None) is original:
+                previous.append((module, original))
+                module.enable_fused_set_kv_buffer = enabled
+        except Exception:
+            continue
+    model_utils.enable_fused_set_kv_buffer = enabled
     try:
         yield
     finally:
-        handle.remove()
+        model_utils.enable_fused_set_kv_buffer = original
+        for module, value in previous:
+            module.enable_fused_set_kv_buffer = value
+
+
+@contextmanager
+def selective_decoder_logits(runner, *, sampled_rows=True):
+    """Project only sampled rows and avoid a full vocabulary gather under TP."""
+    from .tp_logits import DistributedLogitsProcessor, distributed_tp_enabled
+
+    processor = runner.model.logits_processor
+    with _mixedq_fused_kv_write():
+        from .mixedq_mlp_graph import install_mixedq_mlp_graphs
+
+        install_mixedq_mlp_graphs(runner)
+        if not sampled_rows:
+            yield
+            return
+        if distributed_tp_enabled(runner):
+            runner.model.logits_processor = DistributedLogitsProcessor(processor)
+            try:
+                yield
+            finally:
+                runner.model.logits_processor = processor
+            return
+
+        # On TP1 there is no gather to remove. Preserve the native tensor path
+        # and only restrict its LM-head rows.
+        def select_rows(_module, args):
+            ids, hidden, lm_head, fb, *extras = args
+            layout = fb.bdlm_mixedq
+            sampled = getattr(layout, "sampled_logit_rows", None)
+            if sampled is not None:
+                import torch
+
+                if (getattr(layout, "decoder_logit_rows", None) is not None
+                        or not fb.forward_mode.is_dllm_extend()
+                        or not 0 < sampled.numel() <= ids.numel() == hidden.shape[0] == fb.extend_num_tokens):
+                    raise RuntimeError("invalid private sampled decoder logit selection")
+                # The retained logits are checked together with the extrema of all
+                # hidden rows, including rows that only paid for KV.
+                layout.decoder_hidden_extrema = torch.aminmax(hidden)
+                return ids.index_select(0, sampled), hidden.index_select(0, sampled), lm_head, fb, *extras
+            rows = getattr(layout, "decoder_logit_rows", None)
+            if rows is None:
+                return None
+            if (not 0 < rows < ids.numel() == hidden.shape[0] == fb.extend_num_tokens
+                    or not fb.forward_mode.is_dllm_extend()):
+                raise RuntimeError("invalid private mixed-forward logit selection")
+            return ids[:rows], hidden[:rows], lm_head, fb, *extras
+
+        handle = processor.register_forward_pre_hook(select_rows)
+        try:
+            yield
+        finally:
+            handle.remove()
 
 
 def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
@@ -313,6 +379,7 @@ def _bind_layout(fb, backend, hq, hkv, dim, scale, lengths, positions, writes,
             return torch.cat((decoder(q[:decoder_rows], k, v), prompt(q[decoder_rows:], k, v)), dim=0)
 
         result.op = run_mixed
+    result.fused_kv_write = os.environ.get("SCHEDULER_MIXEDQ_FUSED_KV", "1") == "1"
     fb.bdlm_mixedq = result
     try:
         fb.validate_bdlm_mixedq()
@@ -426,6 +493,7 @@ class PreparedReadOwnership:
 
 class PreparedMixedQ:
     pending_ownership = None
+    fused_kv_write = False
 
     def run_triton_layer(self, q, k, v, layer, forward_batch, save_kv_cache):
         import torch
@@ -433,7 +501,8 @@ class PreparedMixedQ:
         if self.pending_ownership is not None:
             raise RuntimeError("decoder KV ownership was not certified before execution")
         if (forward_batch.bdlm_mixedq is not self or forward_batch.token_to_kv_pool is not self.pool
-                or not save_kv_cache or k is None or v is None):
+                or not save_kv_cache and not self.fused_kv_write
+                or k is None or v is None):
             raise ValueError("requires the bound pool and explicit current K/V for write-before-read")
         geometry = (layer.tp_q_head_num, layer.tp_k_head_num, layer.tp_v_head_num,
                     layer.qk_head_dim, layer.v_head_dim)
@@ -451,10 +520,11 @@ class PreparedMixedQ:
 
         q3 = q.reshape(self.rows, self.hq, self.dim)
         timing = detailed_forward()
-        with timing.device_interval("kv_write") if timing else nullcontext():
-            self.pool.set_kv_buffer(layer, forward_batch.out_cache_loc,
-                                    k.reshape(self.rows, self.hkv, self.dim),
-                                    v.reshape(self.rows, self.hkv, self.dim))
+        if save_kv_cache:
+            with timing.device_interval("kv_write") if timing else nullcontext():
+                self.pool.set_kv_buffer(layer, forward_batch.out_cache_loc,
+                                        k.reshape(self.rows, self.hkv, self.dim),
+                                        v.reshape(self.rows, self.hkv, self.dim))
         if self.to_groups is not None:
             with timing.device_interval("group_rows") if timing else nullcontext():
                 q3 = q3.index_select(0, self.to_groups)

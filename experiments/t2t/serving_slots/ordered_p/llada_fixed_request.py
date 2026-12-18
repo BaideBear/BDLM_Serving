@@ -6,18 +6,29 @@ from .llada_open32_cuda import CudaBackend
 from .llada_v5_2b import FixedRequest, P
 
 
-def select_edits(sampled, old_ids, draft, confidence, mask_id):
+def select_edits(
+    sampled,
+    old_ids,
+    draft,
+    confidence,
+    mask_id,
+    *,
+    mask_threshold=.85,
+    edit_threshold=.50,
+):
     """Keep the weak fallback only in the earliest sampled block with a MASK."""
     old = draft.new_tensor([old_ids])
     idx = draft.new_tensor(sampled)
     masked = old == mask_id
-    natural = masked & (confidence > .85)
+    natural = masked & (confidence > mask_threshold)
     owner = next((r//B for r,t in zip(sampled,old_ids) if t == mask_id), None)
     if owner is not None:
         group = masked & (idx // B == owner)
         if not (natural & group).any():
             natural[0, confidence.masked_fill(~group, -torch.inf)[0].argmax()] = True
-    write = (natural | (~masked & (confidence > .50))) & (draft != old)
+    write = (
+        natural | (~masked & (confidence > edit_threshold))
+    ) & (draft != old)
     return dict(zip(idx[write[0]].tolist(),draft[write].tolist()))
 
 

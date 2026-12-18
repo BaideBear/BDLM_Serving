@@ -309,7 +309,12 @@ def run_mixedq(
     def exercise_loaded(runner, config, report, bind):
         import torch
         from bdlm_serving.runtime.mixedq_request_srt import _Driver
+        from bdlm_serving.runtime.mixedq_srt import selective_decoder_logits
 
+        sampled_logits = os.environ.get("SDAR_SAMPLED_LOGITS", "1") == "1"
+        logits_context = lambda: selective_decoder_logits(
+            runner, sampled_rows=sampled_logits
+        )
         receipt["effective_max_total_tokens"] = runner.max_total_num_tokens
         if runner.max_total_num_tokens != max_total_tokens:
             raise RuntimeError(
@@ -328,10 +333,17 @@ def run_mixedq(
             sealed_active_window=True,
             compact_prefix_fa2=os.environ.get("SDAR_COMPACT_PREFIX_FA2") == "1",
             external_decoder_readback=os.environ.get("SDAR_PACKED_DECODER_CHECK") == "1",
+            use_sampled_logits=sampled_logits,
             backend="flashinfer_fa2",
             prefill_backend="sglang_triton",
             prefill_max_requests=16,
         )
+        if (
+            os.environ.get("SDAR_FA2_WORKSPACE_REUSE", "0") == "1"
+            and os.environ.get("SDAR_COMPACT_PREFIX_FA2") == "1"
+        ):
+            from bdlm_serving.runtime.mixedq_backends import DecoderFA2Workspace
+            driver.decoder_fa2_workspace = DecoderFA2Workspace(runner.device)
         backend = backend_cls(
             driver,
             factory(),
@@ -342,7 +354,10 @@ def run_mixedq(
         )
         warmup = None
         if plan.warmup:
-            warmup = fifo.run_fifo(plan.warmup_requests(), backend, max_active=plan.batch)
+            with logits_context():
+                warmup = fifo.run_fifo(
+                    plan.warmup_requests(), backend, max_active=plan.batch
+                )
         if os.environ.get("SDAR_GC_OFF") == "1":
             import gc
             gc.collect()
@@ -354,9 +369,10 @@ def run_mixedq(
         if os.environ.get("SCHEDULER_RECORD_Q64_COUNTS") == "1":
             backend.q64_counts = dict(q64_selected_requests=0, q64_physical_requests=0)
         before = (backend.forward_cuda_ms, backend.prefill_wall_ms)
-        measurement = fifo.run_fifo(
-            plan.measurement_requests(), backend, max_active=plan.batch,
-        )
+        with logits_context():
+            measurement = fifo.run_fifo(
+                plan.measurement_requests(), backend, max_active=plan.batch,
+            )
         backend.timed = None
         torch.cuda.synchronize(runner.device)
         pure_forward_ms = sum(a.elapsed_time(b) for a, b in _srt_wave.FORWARD_EVENTS)

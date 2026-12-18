@@ -369,7 +369,17 @@ def build_queue(workload: Workload, tokenizer, *, batch: int,
         raise WorkloadError("the registered SDAR formal warmup is 256 requests without an override")
     if cap != CAP:
         raise WorkloadError("the formal serving cap is exactly 512 new tokens")
+    smoke_override = (
+        os.environ.get("TP2_SMOKE") == "1"
+        and os.environ.get("MIXEDQ_MEASUREMENT_COUNT")
+    )
     count = measurement_count(workload.unique_count, batch)
+    if smoke_override:
+        count = int(os.environ["MIXEDQ_MEASUREMENT_COUNT"])
+        if count <= 0 or count % batch:
+            raise WorkloadError(
+                "TP2 smoke measurement count must be a positive multiple of batch"
+            )
     cache: dict[str, tuple[tuple[int, ...], int]] = {}
 
     def item(phase: str, ordinal: int, queue_index: int, first_pass: bool) -> QueueItem:
@@ -401,14 +411,19 @@ def build_queue(workload: Workload, tokenizer, *, batch: int,
         item("warmup", ordinal, ordinal % workload.unique_count, False)
         for ordinal in range(warmup_count)
     )
+    measured_rows = measurement_rows(workload.unique_count, batch)
+    if smoke_override:
+        measured_rows = measured_rows[:count]
     measurement = tuple(
         item("measurement", ordinal, queue_index, first_pass)
-        for ordinal, queue_index, first_pass in measurement_rows(workload.unique_count, batch)
+        for ordinal, queue_index, first_pass in measured_rows
     )
     if len({row.rid for row in (*warmup, *measurement)}) != warmup_count + count:
         raise WorkloadError("warmup and measurement request IDs are not unique")
     first_pass_ids = {row.task_id for row in measurement if row.first_pass}
-    if tiny:
+    if smoke_override:
+        pass
+    elif tiny:
         if len(first_pass_ids) != count:
             raise WorkloadError("the tiny first pass must cover the measured subset once")
     elif first_pass_ids != set(workload.task_ids) or len(first_pass_ids) != workload.unique_count:

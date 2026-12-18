@@ -68,3 +68,13 @@ def test_headroom_disabled_keeps_the_linear_target():
         assert policy.row_target_for(16) == 145
     finally:
         del os.environ["SCHEDULER_PRICE_TIME_HEADROOM"]
+
+
+def test_time_headroom_defaults_to_zero_percent():
+    previous = os.environ.pop("SCHEDULER_PRICE_TIME_HEADROOM", None)
+    try:
+        policy = BudgetPolicy(None, StubDB({}), None, row_target=145)
+        assert policy.time_headroom == 1.0
+    finally:
+        if previous is not None:
+            os.environ["SCHEDULER_PRICE_TIME_HEADROOM"] = previous
