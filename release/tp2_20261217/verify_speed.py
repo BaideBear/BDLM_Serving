@@ -6,6 +6,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+from math import isclose
 from pathlib import Path
 import sys
 
@@ -51,8 +52,8 @@ def compare_sdar_outputs(old_root: Path, new_root: Path) -> list[str]:
             / "sdar-gsm"
             / "outputs.jsonl"
         )
-        if not old.exists() or not new.exists():
-            continue
+        if not old.is_file() or not new.is_file():
+            raise RuntimeError(f"SDAR output evidence missing for BS{batch}: {old} / {new}")
         old_hash, old_count = normalized_outputs(old)
         new_hash, new_count = normalized_outputs(new)
         if (old_hash, old_count) == (new_hash, new_count):
@@ -96,6 +97,19 @@ def main() -> int:
             errors.append(f"{key}: unexpected device UUIDs {uuids!r}")
         if str(row.get("ranks_agree", "")).lower() != "true":
             errors.append(f"{key}: ranks_agree={row.get('ranks_agree')!r}")
+        requests = 256 if key[-1] <= 8 else 1024
+        if int(row["requests"]) != requests:
+            errors.append(f"{key}: expected {requests} measured requests, got {row['requests']}")
+        delivered = int(row["delivered_tokens"])
+        for metric, denominator, multiplier in (
+            ("global_tps", "wall_seconds", 1),
+            ("decode_cuda_tps", "decode_cuda_seconds", 1),
+            ("delivered_tpf", "decode_forwards", 1),
+            ("token_efficiency_pct", "decode_q", 100),
+        ):
+            divisor = float(row[denominator])
+            if divisor <= 0 or not isclose(float(row[metric]), multiplier * delivered / divisor):
+                errors.append(f"{key}: inconsistent {metric}")
     expected = {
         (dataset, model, arm, batch)
         for dataset in DATASETS
@@ -106,6 +120,8 @@ def main() -> int:
     missing = sorted(expected - keys)
     if missing:
         errors.append(f"missing {len(missing)} rows, first: {missing[:8]}")
+    if keys - expected:
+        errors.append(f"unexpected configurations: {sorted(keys - expected)}")
     try:
         matched = compare_sdar_outputs(old_root, new_root)
     except RuntimeError as error:

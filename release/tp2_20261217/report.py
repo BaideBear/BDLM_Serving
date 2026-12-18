@@ -336,7 +336,10 @@ def render(rows, ab_rows=None):
                         fmt(md),
                         fmt(nd),
                         fmt(md / nd if md and nd else None, 3),
-                        fmt(number(mixed["tpf"]) if mixed else None, 3),
+                        fmt(number(mixed["delivered_tpf"]) if mixed else None, 3),
+                        fmt(number(native["delivered_tpf"]) if native else None, 3),
+                        fmt(number(mixed["token_efficiency_pct"]) if mixed else None, 3),
+                        fmt(number(native["token_efficiency_pct"]) if native else None, 3),
                         fmt(number(mixed["mean_q_per_forward"]) if mixed else None, 2),
                         fmt(number(mixed["wall_seconds"]) if mixed else None, 1),
                         mixed["decode_forwards"] if mixed else "—",
@@ -359,7 +362,10 @@ def render(rows, ab_rows=None):
                     "Mixed-Q Decode CUDA",
                     "Native Decode CUDA",
                     "Decode CUDA 加速",
-                    "Mixed-Q TPF",
+                    "Mixed-Q 交付 TPF",
+                    "原生交付 TPF",
+                    "Mixed-Q Token efficiency %",
+                    "原生 Token efficiency %",
                     "Q/F",
                     "Mixed-Q Wall s",
                     "Decode F",
@@ -404,7 +410,7 @@ td:first-child{{text-align:left}}
 {table(["数据集", "模型", "最高全局加速", "最佳 BS", "全局加速范围", "最高 Decode CUDA 加速"], summary_rows)}
 {ab_section(ab_rows or [])}
 {''.join(sections)}
-<p class="subtle">原始表格：结果 CSV 与本报告位于同一归档目录。所有 Mixed-Q 结果的 <code>time_headroom_pct</code> 均为 0。</p>
+<p class="subtle"><a href="tp2-speed-results.csv">下载完整结果和回执索引</a>。交付 TPF 为交付非特殊 token 除以 decode forward 数，Token efficiency 为每个实际 decode 查询行交付的 token 百分比。所有 Mixed-Q 测点使用 0% 时间余量。</p>
 </main></body></html>"""
 
 

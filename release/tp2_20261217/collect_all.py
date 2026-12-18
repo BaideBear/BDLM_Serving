@@ -28,6 +28,8 @@ FIELDS = (
     *legacy.FIELDS,
     "dataset",
     "provenance",
+    "delivered_tpf",
+    "token_efficiency_pct",
     "global_speedup_vs_native",
     "decode_cuda_speedup_vs_native",
 )
@@ -92,6 +94,9 @@ def enrich_speedups(rows: list[dict]) -> None:
         for row in rows
     }
     for row in rows:
+        delivered = int(row["delivered_tokens"])
+        row["delivered_tpf"] = delivered / int(row["decode_forwards"])
+        row["token_efficiency_pct"] = 100 * delivered / int(row["decode_q"])
         key = (row["dataset"], row["model"], "native", int(row["batch"]))
         native = indexed.get(key)
         mixed = row if row["arm"] == "mixedq" else None

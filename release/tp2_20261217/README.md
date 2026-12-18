@@ -11,8 +11,9 @@ This release records the TP2 speed matrix for `n164` physical GPUs 0 and 4
   separately.
 - Methods: optimized Mixed-Q and unmodified upstream SGLang 0.5.9 native.
 - Batch sizes: `1, 2, 4, 8, 16, 32, 64, 128, 256`.
-- Metrics: global delivered tokens per wall-clock second, rank-0 decode CUDA
-  throughput, TPF and query-row accounting.
+- Metrics: global and rank-0 decode CUDA throughput, delivered tokens per
+  decode forward (TPF), and delivered tokens per executed query row
+  (token efficiency). The CSV retains the runtime's M2T-based TPF separately.
 
 The ShareGPT native baselines for SDAR-30B and LLaDA 2.1 reuse the unchanged
 upstream SGLang measurements from the 2026-12-16 TP2 archive. Every Mixed-Q
