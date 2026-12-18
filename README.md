@@ -1,6 +1,6 @@
 # BDLM Serving
 
-本次归档覆盖 LLaDA 2.1-mini 与 SDAR-8B-Chat-b32 的 Mixed-Q 质量恢复、默认运行配置和三套服务吞吐矩阵。服务测试在单张 H800 PCIe 上运行。下载 HTML 后可离线阅读。
+本次归档覆盖 LLaDA 2.1-mini 与 SDAR-8B-Chat-b32 的 Mixed-Q 质量恢复、默认运行配置和三套服务吞吐矩阵。基础服务测试在单张 H800 PCIe 上运行，新增 TP2 测速在 n164 的两张 NVLink H800 上运行。下载 HTML 后可离线阅读。
 
 [HTML 报告](docs/quality-recovery-20261211.html) · [数据与运行身份](release/quality_recovery_20261211/) · [完整发布入口](release/README.md) · [研究交接](docs/research-handoff.md)
 
