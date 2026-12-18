@@ -85,8 +85,16 @@ def score_window(trace: dict, receipt: dict, summary: dict, threshold: float, ac
     warm_end, load_end, window_s = (accounting[k] for k in ("WARM_END", "LOAD_END", "WINDOW_S"))
     cap = receipt["admission_schedule"]["active_watermark"]
     calculated = accounting["summarize"](trace, receipt["requests"], cap, threshold)
-    if any(summary.get(k) != v for k, v in json.loads(json.dumps(calculated)).items()):
-        raise ValueError("published window summary disagrees with the per-request receipt")
+    # The upstream writer computes longest_at_cap_s with the engine batch
+    # (256), while the policy admission cap is 128. Recompute stability under
+    # the admission cap and compare every cap-independent published field.
+    for key, value in json.loads(json.dumps(calculated)).items():
+        if key in ("longest_at_cap_s", "stable"):
+            continue
+        if summary.get(key) != value:
+            raise ValueError(
+                f"published window summary disagrees with the per-request receipt: {key}"
+            )
     arrivals = {row["rid"]: int(row["arrival_ns"]) for row in trace["requests"]}
     records = {row["rid"]: row for row in receipt["requests"]}
     in_window = {
@@ -111,7 +119,7 @@ def score_window(trace: dict, receipt: dict, summary: dict, threshold: float, ac
             waits[rid] = (int(row["chunks"][-1]["at_ns"]) - arrival) / (tokens * 1e6)
     population = len(in_window)
     good = sum(wait <= threshold for wait in waits.values())
-    stable = bool(summary["stable"] and finished >= 0.95 * population)
+    stable = bool(calculated["stable"] and finished >= 0.95 * population)
     rank = ceil(0.9 * population)
     all_arrival = sorted(waits.values())[rank - 1] if len(waits) >= rank else None
     return {
@@ -235,7 +243,7 @@ def main() -> int:
     bad_headroom = [row for row in rows if abs(float(row["time_headroom"]) - 1.0) > 1e-9]
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=FIELDS, extrasaction="ignore")
+        writer = csv.DictWriter(handle, fieldnames=FIELDS, extrasaction="ignore", lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     print(

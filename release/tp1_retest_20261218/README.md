@@ -31,6 +31,35 @@ The short ShareGPT BS1 graph comparison uses 16 measured requests and four
 warmup requests. The graph reduced elapsed time by about 2.03× for each
 model. Output hashes and execution counts changed in both paired comparisons.
 
+## Results and audit
+
+All 54 fixed-speed points and all 60 retained formal SLO windows completed
+with exit code 0. The final collector audit is `errors: []` and records:
+
+- all fixed-speed Mixed-Q rows use TP1, 0% time headroom and the disabled
+  soft Q cap; request counts and manifest SHA-256 match the historical rows;
+- all SLO formal windows use `online_policy=slo-pd-burst`,
+  `admission_schedule.policy=slo_pd_burst` and `active_watermark=128`, with
+  the historical trace, seed and arrival count unchanged;
+- the two LLaDA graph A/B pairs (16 measured requests, 4 warmup requests)
+  run at 0% time headroom. Wall time improves by 2.03×; output hashes and
+  F/Q/M2T counts differ in both models, so the graph is a statistical runtime
+  optimization rather than a token-identical execution path.
+
+Across all 54 fixed-speed points, the new Mixed-Q global throughput is
+1.054× the historical Mixed-Q value in geometric mean. The graph produces
+roughly 2× at BS1 and higher throughput through BS4; BS≥16 global throughput
+is lower than the archived values in this concurrent four-card run, while
+Decode CUDA throughput stays within about 3% of the archived values. The
+exact per-point values and comparison are in `artifacts/results.html` and
+`artifacts/tp1-speed-results.csv`.
+
+`artifacts/tp1-slo-results.csv` is recomputed from the per-request receipts.
+The upstream summary's `longest_at_cap_s` is recorded against the engine
+batch size 256, so the collector recomputes stability against the admission
+cap 128 and validates every cap-independent summary field. This makes the
+TPOT, wait-inclusive latency, goodput and steady-state flags auditable.
+
 ## Reproduce the results
 
 1. Use `run_tp1_speed_lane.sh` for fixed-speed points and
@@ -43,6 +72,15 @@ model. Output hashes and execution counts changed in both paired comparisons.
    charts, and paired graph receipts.
 3. The `source` column refers to the raw receipt on the host recorded in
    the same row. The artifact checksums refer to the published files.
+
+## Artifacts
+
+- `artifacts/tp1-speed-results.csv`: 54-row fixed-speed matrix.
+- `artifacts/tp1-slo-results.csv`: 60-row formal SLO matrix.
+- `artifacts/verify.json`: final cross-host audit.
+- `artifacts/results.html`: self-contained comparison charts and exact tables.
+- `artifacts/ab-summaries.zip`: paired graph summaries.
+- `artifacts/SHA256SUMS`: checksums for the published files.
 
 TP2 measurements for SDAR-30B-A3B and LLaDA 2.1-mini are archived in the
 [TP2 release](../tp2_20261217/README.md).

@@ -287,7 +287,7 @@ LLaDA 2.0 墙钟 {ab['llada20']['wall_speedup']:.3f}×，LLaDA 2.1 墙钟 {ab['l
 <p class="subtle">固定速度全局吞吐相对历史 Mixed-Q 的几何均值倍率：{statistics.geometric_mean(ratios):.3f}×。新 SLO goodput 中位数：{statistics.median(slo_goodput):.3f} req/s。</p>
 {''.join(sections)}
 <h2>在线 SLO 重测</h2>
-<p class="subtle">同一组 1–10 req/s 整数速率、并发上限 128、历史到达轨迹、同一负载预演后正式 60 秒窗口。所有新窗口均为 <code>time_headroom=1.0</code>。</p>
+<p class="subtle">同一组 1–10 req/s 整数速率、并发上限 128、历史到达轨迹、同一负载预演后正式 60 秒窗口。所有新窗口均由专用 <code>run-online-llada.py --policy slo-pd-burst --active-watermark 128</code> 路径运行，回执记录 <code>online_policy=slo-pd-burst</code>、<code>admission_schedule.policy=slo_pd_burst</code>、<code>active_watermark=128</code>，且均为 <code>time_headroom=1.0</code>。</p>
 {''.join(slo_sections)}
 <h3>SLO 精确表</h3>
 {table(["模型", "负载", "req/s", "旧 TPOT P90", "新 TPOT P90", "旧含等待 P90", "新含等待 P90", "旧 goodput", "新 goodput", "联合 SLO", "余量"], slo_detail)}

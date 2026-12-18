@@ -149,7 +149,7 @@ def main() -> int:
         raise SystemExit(f"nonzero time headroom rows: {nonzero[:3]}")
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=FIELDS, extrasaction="ignore")
+        writer = csv.DictWriter(handle, fieldnames=FIELDS, extrasaction="ignore", lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     print(json.dumps({"rows": len(rows), "expected": len(expected), "missing": len(missing), "output": str(output)}, indent=2))
